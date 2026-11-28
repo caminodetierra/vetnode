@@ -2370,12 +2370,25 @@ function _seedSynced(t,dbRows,toFn,fromFn,uid){
   dbRows.forEach(r=>{const x=fromFn(toFn(r),uid);if(x.id)m[x.id]=_rowHash(x);});
   _setSynced(t,m);
 }
+const _sbTimeout=()=>window.SB_TIMEOUT_MS||45000;
 async function _sbPost(table,rows){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),_sbTimeout());
   try{
-    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}`,{method:'POST',headers:{...getAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal,resolution=merge-duplicates'},body:JSON.stringify(rows)});
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}`,{method:'POST',signal:ctl.signal,headers:{...getAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal,resolution=merge-duplicates'},body:JSON.stringify(rows)});
     if(r.ok){_markSynced(table,rows);return true;}
   }catch(e){}
+  finally{clearTimeout(to);}
   return false;
+}
+// Quita de la cola local las filas que ya se enviaron (misma versión de la fila)
+function _removePending(table,rows){
+  if(!rows||!rows.length)return;
+  const q=getPending();const i=q.findIndex(x=>x.table===table);if(i<0)return;
+  const key=r=>(r.id?r.id:'~')+'|'+_rowHash(r);
+  const gone=new Set(rows.map(key));
+  q[i].rows=(q[i].rows||[]).filter(r=>!gone.has(key(r)));
+  if(!q[i].rows.length)q.splice(i,1);
+  try{localStorage.setItem(PENDING_KEY,JSON.stringify(q));}catch(e){}
 }
 // Envía en lotes chicos (con id y sin id por separado). Devuelve las filas que fallaron.
 async function _sbPostAll(table,rows){
@@ -2409,7 +2422,16 @@ let _sbChain=Promise.resolve();
 const _sbSave=(table,rows,mapper)=>{
   const uid=getUserId();if(!uid||!rows.length)return Promise.resolve();
   const mapped=rows.map(r=>mapper(r,uid)); // foto de los datos al momento de guardar
-  _sbChain=_sbChain.then(()=>_sbSendMapped(table,mapped)).catch(e=>console.error('sbSave',table,e));
+  // 1) Primero a la cola local: si se cae la red, se cuelga un pedido o se cierra la página, no se pierde
+  try{
+    const sy=_getSynced(table);
+    const pend=mapped.filter(r=>!r.id||sy[r.id]!==_rowHash(r));
+    if(pend.length)addPending(table,pend);
+  }catch(e){console.error('pending write-ahead',e);}
+  // 2) Envío en orden; un pedido colgado nunca bloquea los siguientes
+  _sbChain=_sbChain
+    .then(()=>Promise.race([_sbSendMapped(table,mapped),new Promise(res=>setTimeout(res,_sbTimeout()*2))]))
+    .catch(e=>console.error('sbSave',table,e));
   return _sbChain;
 };
 const _sbSendMapped=async(table,mapped)=>{
@@ -2423,10 +2445,14 @@ const _sbSendMapped=async(table,mapped)=>{
   }
   // Solo filas nuevas o modificadas desde la última sincronización
   const synced=_getSynced(table);
+  const already=mapped.filter(r=>r.id&&synced[r.id]===_rowHash(r));
   const changed=mapped.filter(r=>!r.id||synced[r.id]!==_rowHash(r));
+  if(already.length)_removePending(table,already);
   if(!changed.length)return;
   if(!navigator.onLine){addPending(table,changed);showToast('Sin conexión — se sincronizará al volver 📶');return;}
   const failed=await _sbPostAll(table,changed);
+  const failedSet=new Set(failed);
+  _removePending(table,changed.filter(r=>!failedSet.has(r)));
   if(failed.length){addPending(table,failed);showToast('Error al guardar — se reintentará al sincronizar');}
 };
 
