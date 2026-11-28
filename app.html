@@ -2218,11 +2218,24 @@ function getAuthHeaders(){
 }
 function getUserId(){const s=getSession();return s?.user?.id||null;}
 
+// Supabase devuelve como máximo 1000 filas por consulta: se pide por páginas
 async function sbSelect(table,filters=''){
   const uid=getUserId();if(!uid)return[];
-  const url=`${SUPABASE_URL}/rest/v1/${table}?user_id=eq.${uid}&${filters}&order=id.asc`;
-  const r=await fetch(url,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
-  if(!r.ok)return[];return await r.json();
+  const PAGE=1000;let all=[];let offset=0;
+  while(true){
+    const url=`${SUPABASE_URL}/rest/v1/${table}?user_id=eq.${uid}&${filters}&order=id.asc&limit=${PAGE}&offset=${offset}`;
+    const r=await fetch(url,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
+    if(!r.ok){
+      if(offset===0)return[];
+      throw new Error('sbSelect '+table+' falló en la página desde '+offset+' (estado '+r.status+')');
+    }
+    const rows=await r.json();
+    all=all.concat(rows);
+    if(rows.length<PAGE)break;
+    offset+=PAGE;
+    if(offset>200000)break; // salvaguarda
+  }
+  return all;
 }
 async function sbSelectProfile(){
   const uid=getUserId();if(!uid)return null;
