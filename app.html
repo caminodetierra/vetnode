@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>VetNode</title>
 <link rel="icon" type="image/jpeg" href="/favicon.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ── TOKENS ── */
 :root{
@@ -1694,8 +1696,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Ciudad</label><input class="fi" id="profile-city" placeholder="Ciudad Autónoma..."></div>
         <div style="height:1px;background:var(--border2);margin:16px 0;"></div>
         <div class="modal-title" style="font-size:13px;margin-bottom:12px;">Cambiar contraseña</div>
-        <div class="fg"><label>Nueva contraseña</label><input class="fi" id="profile-password" type="password" placeholder="Mínimo 8 caracteres"></div>
-        <div class="fg"><label>Confirmar contraseña</label><input class="fi" id="profile-password2" type="password" placeholder="Repetí la contraseña"></div>
+        <div id="profile-pw-wrap"></div>
         <div class="auth-error" id="profile-error" style="display:none;color:var(--red);font-size:12px;margin-bottom:8px;"></div>
         <button class="save-btn" onclick="saveProfile()">Guardar cambios</button>
       </div>
@@ -2591,7 +2592,10 @@ function go(id){
 //  MODALS
 // ══════════════════════════════════════════════════
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  if(id==='m-profile'){const w=document.getElementById('profile-pw-wrap');if(w)w.innerHTML='';}
+}
 function closeIfOutside(e,id){if(e.target===document.getElementById(id))closeModal(id);}
 
 // ══════════════════════════════════════════════════
@@ -4685,8 +4689,10 @@ function openProfileModal(){
   document.getElementById('profile-country').value=meta.country||'';
   document.getElementById('profile-state').value=meta.state||'';
   document.getElementById('profile-city').value=meta.city||'';
-  document.getElementById('profile-password').value='';
-  document.getElementById('profile-password2').value='';
+  // Los campos de contraseña existen solo con el modal abierto (así el navegador no ofrece autocompletar ni guardar contraseñas en el resto de la app)
+  document.getElementById('profile-pw-wrap').innerHTML=
+    '<div class="fg"><label>Nueva contraseña</label><input class="fi" id="profile-password" type="password" name="vn-new-password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>'+
+    '<div class="fg"><label>Confirmar contraseña</label><input class="fi" id="profile-password2" type="password" name="vn-new-password-2" autocomplete="new-password" placeholder="Repetí la contraseña"></div>';
   document.getElementById('profile-error').style.display='none';
   openModal('m-profile');
 }
@@ -4756,8 +4762,23 @@ function _calcAge(dob){
   return y>0?`${y} año${y>1?'s':''}`:`${m} mes${m!==1?'es':''}`;
 }
 
-function exportHcExcel(){
-  if(typeof XLSX==='undefined'){showToast('Librería Excel no cargada');return;}
+// La librería de Excel se carga solo al exportar (no bloquea la carga de la app)
+let _xlsxPromise=null;
+function ensureXlsx(){
+  if(typeof XLSX!=='undefined')return Promise.resolve();
+  if(_xlsxPromise)return _xlsxPromise;
+  _xlsxPromise=new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload=()=>res();
+    sc.onerror=()=>{_xlsxPromise=null;rej(new Error('xlsx'));};
+    document.head.appendChild(sc);
+  });
+  return _xlsxPromise;
+}
+async function exportHcExcel(){
+  showToast('Preparando Excel…');
+  try{await ensureXlsx();}catch(e){showToast('No se pudo cargar el exportador de Excel. Revisá tu conexión e intentá de nuevo.');return;}
   const{pet,tutor,s,activeVet,visits}=_buildHcData();
   const wb=XLSX.utils.book_new();
   const data=[];
@@ -5146,8 +5167,9 @@ async function savePtScreen(){
 }
 
 // ── Descargar Excel ──
-function ptDownloadExcel(){
-  if(typeof XLSX==='undefined'){showToast('Librería Excel no cargada, reintentá');return;}
+async function ptDownloadExcel(){
+  showToast('Preparando Excel…');
+  try{await ensureXlsx();}catch(e){showToast('No se pudo cargar el exportador de Excel. Revisá tu conexión e intentá de nuevo.');return;}
   const p=getPets().find(p=>p.id===S.petId);
   const t=getTutors().find(t=>t.id===(p?p.tutorId:null));
   const s=getSettings();
