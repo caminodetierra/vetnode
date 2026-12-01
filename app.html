@@ -1251,7 +1251,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
           <button class="quick-btn" onclick="openNewTutor()" style="margin:0;background:var(--surface2);color:var(--text2);border:1.5px solid var(--border2);box-shadow:none;">+ Agregar tutor</button>
         </div>
         <div class="home-search-wrap">
-          <input class="home-search-input" id="home-search" placeholder="🔍  Buscar tutor o mascota..." oninput="renderHomeSearch()" autocomplete="off">
+          <input class="home-search-input" id="home-search" placeholder="🔍  Buscar tutor o mascota..." oninput="deb('home',renderHomeSearch)" autocomplete="off">
           <div id="home-search-results" class="home-search-results"></div>
         </div>
         <div class="btn-grid">
@@ -1320,7 +1320,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="hdr-actions"></div>
       </div>
       <div class="search-row">
-        <input class="search-input" placeholder="🔍  Buscar tutor o mascota..." id="search-tutors" oninput="renderTutors()">
+        <input class="search-input" placeholder="🔍  Buscar tutor o mascota..." id="search-tutors" oninput="deb('tutors',renderTutors)">
         <div class="filter-btn" onclick="showSortMenu(event)"><span></span><span></span><span></span></div>
       </div>
       <div class="scroll list-pad" id="tutors-list"></div>
@@ -1392,7 +1392,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="hdr-actions"></div>
       </div>
       <div style="padding:8px 18px 0;flex-shrink:0;display:flex;gap:8px;">
-        <input class="search-input" style="flex:1" placeholder="🔍  Buscar mascota..." id="search-pets" oninput="renderTutorProfile()">
+        <input class="search-input" style="flex:1" placeholder="🔍  Buscar mascota..." id="search-pets" oninput="deb('pets',renderTutorProfile)">
         <div class="filter-btn" onclick="showPetSortMenu(event)"><span></span><span></span><span></span></div>
       </div>
       <div class="profile-pad" style="padding-top:10px;">
@@ -1925,7 +1925,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Descripción</label><input class="fi" id="nr-label" placeholder="Ej: Control post-operatorio de Luna"></div>
         <div class="fg">
           <label>Mascota (opcional)</label>
-          <input class="fi" id="nr-pet-search" placeholder="🔍 Buscar mascota o tutor..." oninput="renderNrPetSearch()" autocomplete="off" style="margin-bottom:6px">
+          <input class="fi" id="nr-pet-search" placeholder="🔍 Buscar mascota o tutor..." oninput="deb('nrpet',renderNrPetSearch)" autocomplete="off" style="margin-bottom:6px">
           <div id="nr-pet-results" style="max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);display:none;"></div>
           <input type="hidden" id="nr-pet-id">
           <div id="nr-pet-selected" style="display:none;background:var(--blue-dim);border:1px solid var(--blue-border);border-radius:8px;padding:7px 11px;font-size:12px;color:var(--blue);font-weight:600;display:flex;align-items:center;justify-content:space-between;"></div>
@@ -1941,7 +1941,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="modal-handle"></div>
         <div class="modal-title">Cambio de propietario</div>
         <div class="modal-sub" id="transfer-sub"></div>
-        <div class="fg"><label>Buscar tutor</label><input class="fi" id="transfer-search" placeholder="Nombre del tutor..." oninput="renderTransferList()"></div>
+        <div class="fg"><label>Buscar tutor</label><input class="fi" id="transfer-search" placeholder="Nombre del tutor..." oninput="deb('transfer',renderTransferList)"></div>
         <div id="transfer-list" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
         <button class="save-btn" id="transfer-save-btn" onclick="confirmTransfer()" style="display:none">Confirmar cambio</button>
       </div>
@@ -1968,7 +1968,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Hora</label><input class="fi" id="appt-time" type="time"></div>
         <div class="fg">
           <label>Tutor</label>
-          <input class="fi" id="appt-tutor-search" placeholder="🔍 Buscar tutor..." oninput="renderApptTutorSearch()" autocomplete="off" style="margin-bottom:6px">
+          <input class="fi" id="appt-tutor-search" placeholder="🔍 Buscar tutor..." oninput="deb('appt',renderApptTutorSearch)" autocomplete="off" style="margin-bottom:6px">
           <div id="appt-tutor-results" style="max-height:150px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);display:none;"></div>
           <input type="hidden" id="appt-tutor-id">
           <div id="appt-tutor-selected" style="display:none"></div>
@@ -1987,7 +1987,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
       <div class="modal">
         <div class="modal-handle"></div>
         <div class="modal-title">Buscar paciente</div>
-        <input class="gsearch-input" id="gsearch-input" placeholder="Nombre del tutor o mascota…" oninput="renderGSearch()" autofocus>
+        <input class="gsearch-input" id="gsearch-input" placeholder="Nombre del tutor o mascota…" oninput="deb('gsearch',renderGSearch)" autofocus>
         <div id="gsearch-results"></div>
       </div>
     </div>
@@ -2268,11 +2268,72 @@ const toVet=r=>(({id:r.id,name:r.name,phone:r.phone||'',license:r.license||'',ph
 const fromVet=(v,uid)=>{const o={user_id:uid,name:v.name,phone:v.phone||'',license:v.license||'',photo:v.photo||null,is_active:!!v.isActive};if(v.id&&/^[0-9a-f-]{36}$/i.test(v.id))o.id=v.id;return o;};
 
 // ── Cache (for instant UI reads) ──
+// Cache en memoria: localStorage se parsea una sola vez por clave y se invalida al guardar.
+// get() devuelve una copia superficial (array/objeto) para que sort/push/splice de quien llama
+// no alteren la copia en memoria. Los objetos internos se comparten (mismo comportamiento
+// que antes cuando se modifica un elemento y luego se llama a saveX()).
+const _MEM=new Map();
 const CACHE={
-  get(k){try{return JSON.parse(localStorage.getItem('va_'+k)||'null');}catch(e){return null;}},
-  set(k,v){localStorage.setItem('va_'+k,JSON.stringify(v));},
+  _raw(k){
+    if(_MEM.has(k))return _MEM.get(k);
+    let v=null;
+    try{v=JSON.parse(localStorage.getItem('va_'+k)||'null');}catch(e){v=null;}
+    _MEM.set(k,v);return v;
+  },
+  get(k){
+    const v=this._raw(k);
+    if(Array.isArray(v))return v.slice();
+    if(v&&typeof v==='object')return {...v};
+    return v;
+  },
+  set(k,v){
+    _MEM.delete(k);
+    localStorage.setItem('va_'+k,JSON.stringify(v));
+  },
+  clearMem(){_MEM.clear();},
   id(){const n=(this.get('seq')||0)+1;this.set('seq',n);return n;}
 };
+
+// Si otra pestaña modifica los datos, descartar la copia en memoria
+window.addEventListener('storage',e=>{
+  if(e.key===null){CACHE.clearMem();return;}
+  if(e.key&&e.key.startsWith('va_'))_MEM.delete(e.key.slice(3));
+});
+
+// ── Índice de última visita (por mascota y por tutor) ──
+// Se recalcula solo cuando cambian visits o pets (por identidad del array en memoria).
+let _visIdx={visits:undefined,pets:undefined,idx:null};
+function getVisitIndex(){
+  const visits=CACHE._raw('visits')||[];
+  const pets=CACHE._raw('pets')||[];
+  if(_visIdx.idx&&_visIdx.visits===visits&&_visIdx.pets===pets)return _visIdx.idx;
+  const lastByPet=new Map();
+  for(const vt of visits){
+    const cur=lastByPet.get(vt.petId);
+    if(cur===undefined||vt.date>cur)lastByPet.set(vt.petId,vt.date);
+  }
+  const petsByTutor=new Map();
+  const lastByTutor=new Map();
+  for(const p of pets){
+    let arr=petsByTutor.get(p.tutorId);
+    if(!arr){arr=[];petsByTutor.set(p.tutorId,arr);}
+    arr.push(p);
+    const d=lastByPet.get(p.id);
+    if(d!==undefined){
+      const cur=lastByTutor.get(p.tutorId);
+      if(cur===undefined||d>cur)lastByTutor.set(p.tutorId,d);
+    }
+  }
+  const idx={lastByPet,petsByTutor,lastByTutor};
+  _visIdx={visits,pets,idx};
+  return idx;
+}
+
+// ── Debounce para buscadores ──
+const _debT={};
+function deb(key,fn,ms){clearTimeout(_debT[key]);_debT[key]=setTimeout(fn,ms==null?150:ms);}
+
+
 // Si en este navegador entró otra cuenta, descartar el cache de la anterior
 // (evita ver/reenviar datos ajenos y errores de permisos al guardar)
 function _clearLocalAccountData(){
@@ -2281,6 +2342,9 @@ function _clearLocalAccountData(){
       if(k.startsWith('va_')||k.startsWith('vn_sy_')||k==='vn_pending_sync'||k==='vn_cache_owner')localStorage.removeItem(k);
     });
   }catch(e){}
+  CACHE.clearMem();
+
+
 }
 (function guardCacheOwner(){
   try{
@@ -2817,14 +2881,16 @@ function doRestore(input){
 function renderTutors(){
   showAllTutorsFlag=showAllTutorsFlag&&!(document.getElementById('search-tutors')?.value||'').trim();
   const q=(document.getElementById('search-tutors')?.value||'').toLowerCase();
-  const pets=getPets();const visits=getVisits();
+  const {petsByTutor,lastByTutor}=getVisitIndex();
+  const NO_PETS=[];
+  const petsOf=id=>petsByTutor.get(id)||NO_PETS;
   const THREE_DAYS=3*24*60*60*1000;
   const cutoff=Date.now()-THREE_DAYS;
 
   // match tutors by name/phone OR by any of their pets' names
   let tutors=getTutors().filter(t=>{
     if(t.name.toLowerCase().includes(q)||(t.phone||'').includes(q))return true;
-    if(q&&pets.some(p=>p.tutorId===t.id&&p.name.toLowerCase().includes(q)))return true;
+    if(q&&petsOf(t.id).some(p=>p.name.toLowerCase().includes(q)))return true;
     return false;
   });
 
@@ -2832,20 +2898,18 @@ function renderTutors(){
   const showingRecent=!q&&!tutorDateFrom&&!tutorDateTo&&!showAllTutorsFlag;
   if(showingRecent){
     tutors=tutors.filter(t=>{
-      const mp=pets.filter(p=>p.tutorId===t.id);
-      const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
-      return lv&&lv.date>=cutoff;
+      const d=lastByTutor.get(t.id);
+      return d!==undefined&&d>=cutoff;
     });
   }
 
   // apply date range filter on last visit
   if(tutorDateFrom||tutorDateTo){
     tutors=tutors.filter(t=>{
-      const mp=pets.filter(p=>p.tutorId===t.id);
-      const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
-      if(!lv)return false;
-      if(tutorDateFrom&&lv.date<tutorDateFrom)return false;
-      if(tutorDateTo&&lv.date>tutorDateTo)return false;
+      const d=lastByTutor.get(t.id);
+      if(d===undefined)return false;
+      if(tutorDateFrom&&d<tutorDateFrom)return false;
+      if(tutorDateTo&&d>tutorDateTo)return false;
       return true;
     });
   }
@@ -2853,11 +2917,7 @@ function renderTutors(){
   if(tutorSort==='alpha-asc')tutors.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   else if(tutorSort==='alpha-desc')tutors.sort((a,b)=>b.name.localeCompare(a.name,'es'));
   else if(tutorSort==='address')tutors.sort((a,b)=>(a.address||'').localeCompare(b.address||'','es'));
-  else tutors.sort((a,b)=>{
-    const la=visits.filter(v=>pets.filter(p=>p.tutorId===a.id).some(p=>p.id===v.petId)).sort((x,y)=>y.date-x.date)[0];
-    const lb=visits.filter(v=>pets.filter(p=>p.tutorId===b.id).some(p=>p.id===v.petId)).sort((x,y)=>y.date-x.date)[0];
-    return(lb?lb.date:0)-(la?la.date:0);
-  });
+  else tutors.sort((a,b)=>(lastByTutor.get(b.id)||0)-(lastByTutor.get(a.id)||0));
 
   const el=document.getElementById('tutors-list');
 
@@ -2876,11 +2936,11 @@ function renderTutors(){
     }</div>`;return;
   }
   el.innerHTML=bannerHtml+(showingRecent?`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:11px;color:var(--text3);font-weight:600">ÚLTIMOS 3 DÍAS</span><span onclick="showAllTutors()" style="font-size:11px;color:var(--blue);font-weight:700;cursor:pointer">Ver todos →</span></div>`:'')+tutors.map(t=>{
-    const mp=pets.filter(p=>p.tutorId===t.id);
-    const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
+    const mp=petsOf(t.id);
+    const lvd=lastByTutor.get(t.id);
     return`<div class="tutor-row">
       <div class="tutor-card" onclick="openTutor('${t.id}')">
-        <div class="tc-top"><div class="tc-av">👤</div><div class="tc-info"><div class="tc-name">${t.name}${t.alertActive&&t.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${t.alertText})</span>`:''}</div><div class="tc-phone">${t.phone||''}</div></div><div class="tc-last">${lv?timeAgo(lv.date):''}</div></div>
+        <div class="tc-top"><div class="tc-av">👤</div><div class="tc-info"><div class="tc-name">${t.name}${t.alertActive&&t.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${t.alertText})</span>`:''}</div><div class="tc-phone">${t.phone||''}</div></div><div class="tc-last">${lvd!==undefined?timeAgo(lvd):''}</div></div>
         ${mp.length?`<div class="tc-pets">${mp.map(p=>{const match=q&&p.name.toLowerCase().includes(q);return`<div class="pet-chip"${match?' style="background:var(--blue-dim);border-color:var(--blue-border);color:var(--blue)"':''}>${petEmoji(p.species)} ${p.name}${p.deceased?' ✝':''}</div>`;}).join('')}</div>`:''}
       </div>
       <div class="opts-btn" onclick="event.stopPropagation();showTutorCtx(event,'${t.id}')"><span></span><span></span><span></span></div>
@@ -2909,17 +2969,17 @@ function renderHomeSearch(){
   const results=document.getElementById('home-search-results');
   if(!results)return;
   if(!q){results.classList.remove('open');results.innerHTML='';return;}
-  const pets=getPets();const visits=getVisits();const tutors=getTutors();
+  const {petsByTutor,lastByTutor}=getVisitIndex();const tutors=getTutors();
   const items=[];
   tutors.forEach(t=>{
-    const mp=pets.filter(p=>p.tutorId===t.id);
-    const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
+    const mp=petsByTutor.get(t.id)||[];
+    const last=lastByTutor.get(t.id);
     if(t.name.toLowerCase().includes(q)||(t.phone||'').includes(q)){
-      items.push({type:'tutor',id:t.id,name:t.name,sub:t.phone||'Tutor',last:lv?.date});
+      items.push({type:'tutor',id:t.id,name:t.name,sub:t.phone||'Tutor',last});
     }
     mp.forEach(p=>{
       if(p.name.toLowerCase().includes(q)){
-        items.push({type:'pet',id:p.id,tutorId:t.id,name:p.name,sub:t.name,species:p.species,last:lv?.date});
+        items.push({type:'pet',id:p.id,tutorId:t.id,name:p.name,sub:t.name,species:p.species,last});
       }
     });
   });
@@ -2950,19 +3010,19 @@ function renderTutorProfile(){
   document.getElementById('tutor-hdr-sub').textContent=[t.phone,t.city].filter(Boolean).join(' · ');
   const q=(document.getElementById('search-pets')?.value||'').toLowerCase();
   let pets=getPets().filter(p=>p.tutorId===t.id&&p.name.toLowerCase().includes(q));
-  const visits=getVisits();
+  const {lastByPet}=getVisitIndex();
   if(petSort==='alpha-asc')pets.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   else if(petSort==='alpha-desc')pets.sort((a,b)=>b.name.localeCompare(a.name,'es'));
   else if(petSort==='species')pets.sort((a,b)=>(a.species||'').localeCompare(b.species||'','es'));
-  else pets.sort((a,b)=>{const la=visits.filter(v=>v.petId===a.id).sort((x,y)=>y.date-x.date)[0];const lb=visits.filter(v=>v.petId===b.id).sort((x,y)=>y.date-x.date)[0];return(lb?lb.date:0)-(la?la.date:0);});
+  else pets.sort((a,b)=>(lastByPet.get(b.id)||0)-(lastByPet.get(a.id)||0));
   const el=document.getElementById('pets-list');
   if(!pets.length){el.innerHTML=`<div class="empty-state" style="padding:24px 0"><span class="emoji">🐾</span>Sin mascotas.<br>Tocá <strong>+ Nueva mascota</strong>.</div>`;return;}
   el.innerHTML=pets.map(p=>{
-    const lv=visits.filter(v=>v.petId===p.id).sort((a,b)=>b.date-a.date)[0];
+    const lvd=lastByPet.get(p.id);
     return`<div class="pet-btn" onclick="openPet('${p.id}')">
       <div class="pet-ico ${petClass(p.species)}">${petEmoji(p.species)}</div>
       <div class="pet-info"><div class="pet-name">${p.name}${p.deceased?`<span class="pet-deceased">Fallecido/a</span>`:''}${p.alertActive&&p.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${p.alertText})</span>`:''}</div><div class="pet-sub">${[p.species,p.breed,calcAgeStr(p.dob),p.castrated?'Castrado/a':null].filter(Boolean).join(' · ')}</div></div>
-      <div class="pet-right"><div class="pet-last">${lv?timeAgo(lv.date):''}</div><div class="pet-dots" onclick="event.stopPropagation();showPetCtx(event,'${p.id}')"><span></span><span></span><span></span></div></div>
+      <div class="pet-right"><div class="pet-last">${lvd!==undefined?timeAgo(lvd):''}</div><div class="pet-dots" onclick="event.stopPropagation();showPetCtx(event,'${p.id}')"><span></span><span></span><span></span></div></div>
     </div>`;
   }).join('');
 }
@@ -3848,10 +3908,11 @@ function renderGSearch(){
   const q=(document.getElementById('gsearch-input').value||'').toLowerCase().trim();
   const el=document.getElementById('gsearch-results');
   if(!q){el.innerHTML='';return;}
-  const tutors=getTutors().filter(t=>t.name.toLowerCase().includes(q));
+  const allTutors=getTutors();const tutorById=new Map(allTutors.map(t=>[t.id,t]));
+  const tutors=allTutors.filter(t=>t.name.toLowerCase().includes(q));
   const pets=getPets().filter(p=>p.name.toLowerCase().includes(q));
   const tutorHtml=tutors.length?`<div class="gsearch-label">Tutores</div>`+tutors.map(t=>`<div class="gsearch-result" onclick="closeModal('m-gsearch');openTutor('${t.id}')"><div class="tc-av" style="width:30px;height:30px;font-size:13px">👤</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${t.name}</div><div style="font-size:10px;color:var(--text3)">${t.phone||''}</div></div></div>`).join(''):'';
-  const petHtml=pets.length?`<div class="gsearch-label">Mascotas</div>`+pets.map(p=>{const t=getTutors().find(t=>t.id===p.tutorId);return`<div class="gsearch-result" onclick="closeModal('m-gsearch');S.tutorId='${p.tutorId}';openPet('${p.id}')"><div class="pet-ico ${petClass(p.species)}" style="width:30px;height:30px;font-size:15px">${petEmoji(p.species)}</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${p.name}</div><div style="font-size:10px;color:var(--text3)">${t?t.name:''}</div></div></div>`;}).join(''):'';
+  const petHtml=pets.length?`<div class="gsearch-label">Mascotas</div>`+pets.map(p=>{const t=tutorById.get(p.tutorId);return`<div class="gsearch-result" onclick="closeModal('m-gsearch');S.tutorId='${p.tutorId}';openPet('${p.id}')"><div class="pet-ico ${petClass(p.species)}" style="width:30px;height:30px;font-size:15px">${petEmoji(p.species)}</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${p.name}</div><div style="font-size:10px;color:var(--text3)">${t?t.name:''}</div></div></div>`;}).join(''):'';
   el.innerHTML=tutorHtml+petHtml||(tutorHtml||petHtml?'':'<div style="text-align:center;padding:20px;font-size:12px;color:var(--text3)">Sin resultados</div>');
 }
 
