@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>VetNode</title>
 <link rel="icon" type="image/jpeg" href="/favicon.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ── TOKENS ── */
 :root{
@@ -1249,7 +1251,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
           <button class="quick-btn" onclick="openNewTutor()" style="margin:0;background:var(--surface2);color:var(--text2);border:1.5px solid var(--border2);box-shadow:none;">+ Agregar tutor</button>
         </div>
         <div class="home-search-wrap">
-          <input class="home-search-input" id="home-search" placeholder="🔍  Buscar tutor o mascota..." oninput="renderHomeSearch()" autocomplete="off">
+          <input class="home-search-input" id="home-search" placeholder="🔍  Buscar tutor o mascota..." oninput="deb('home',renderHomeSearch)" autocomplete="off">
           <div id="home-search-results" class="home-search-results"></div>
         </div>
         <div class="btn-grid">
@@ -1318,7 +1320,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="hdr-actions"></div>
       </div>
       <div class="search-row">
-        <input class="search-input" placeholder="🔍  Buscar tutor o mascota..." id="search-tutors" oninput="renderTutors()">
+        <input class="search-input" placeholder="🔍  Buscar tutor o mascota..." id="search-tutors" oninput="deb('tutors',renderTutors)">
         <div class="filter-btn" onclick="showSortMenu(event)"><span></span><span></span><span></span></div>
       </div>
       <div class="scroll list-pad" id="tutors-list"></div>
@@ -1390,7 +1392,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="hdr-actions"></div>
       </div>
       <div style="padding:8px 18px 0;flex-shrink:0;display:flex;gap:8px;">
-        <input class="search-input" style="flex:1" placeholder="🔍  Buscar mascota..." id="search-pets" oninput="renderTutorProfile()">
+        <input class="search-input" style="flex:1" placeholder="🔍  Buscar mascota..." id="search-pets" oninput="deb('pets',renderTutorProfile)">
         <div class="filter-btn" onclick="showPetSortMenu(event)"><span></span><span></span><span></span></div>
       </div>
       <div class="profile-pad" style="padding-top:10px;">
@@ -1694,8 +1696,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Ciudad</label><input class="fi" id="profile-city" placeholder="Ciudad Autónoma..."></div>
         <div style="height:1px;background:var(--border2);margin:16px 0;"></div>
         <div class="modal-title" style="font-size:13px;margin-bottom:12px;">Cambiar contraseña</div>
-        <div class="fg"><label>Nueva contraseña</label><input class="fi" id="profile-password" type="password" placeholder="Mínimo 8 caracteres"></div>
-        <div class="fg"><label>Confirmar contraseña</label><input class="fi" id="profile-password2" type="password" placeholder="Repetí la contraseña"></div>
+        <div id="profile-pw-wrap"></div>
         <div class="auth-error" id="profile-error" style="display:none;color:var(--red);font-size:12px;margin-bottom:8px;"></div>
         <button class="save-btn" onclick="saveProfile()">Guardar cambios</button>
       </div>
@@ -1740,7 +1741,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
           <div class="ctx-divider"></div>
           <div class="ctx-item" onclick="closeModal('m-mainmenu');openSupport()"><span class="ctx-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Soporte</div>
           <div class="ctx-divider"></div>
-          <div class="ctx-item" style="color:var(--red)" onclick="localStorage.removeItem('vn_session');window.location.href='index.html'"><span class="ctx-ico"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>Cerrar sesión</div>
+          <div class="ctx-item" style="color:var(--red)" onclick="doLogout()"><span class="ctx-ico"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>Cerrar sesión</div>
         </div>
       </div>
     </div>
@@ -1775,6 +1776,11 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Nombre de la clínica</label><input class="fi" id="clinic-name-fi" placeholder="Clínica Veterinaria San Marcos"></div>
         <div class="fg"><label>Teléfono</label><input class="fi" id="clinic-phone-fi" placeholder="+54 11 4444-5555" type="tel"></div>
         <div class="fg"><label>Dirección</label><input class="fi" id="clinic-addr-fi" placeholder="Av. Corrientes 1234, Buenos Aires"></div>
+        <div class="fg-row">
+          <div class="fg"><label>País</label><input class="fi" id="clinic-country-fi" placeholder="Argentina"></div>
+          <div class="fg"><label>Provincia / Estado</label><input class="fi" id="clinic-state-fi" placeholder="Buenos Aires"></div>
+        </div>
+        <div class="fg"><label>Ciudad / Localidad</label><input class="fi" id="clinic-city-fi" placeholder="Bahía Blanca"></div>
         <button class="save-btn" onclick="saveClinic()">Guardar</button>
       </div>
     </div>
@@ -1919,7 +1925,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Descripción</label><input class="fi" id="nr-label" placeholder="Ej: Control post-operatorio de Luna"></div>
         <div class="fg">
           <label>Mascota (opcional)</label>
-          <input class="fi" id="nr-pet-search" placeholder="🔍 Buscar mascota o tutor..." oninput="renderNrPetSearch()" autocomplete="off" style="margin-bottom:6px">
+          <input class="fi" id="nr-pet-search" placeholder="🔍 Buscar mascota o tutor..." oninput="deb('nrpet',renderNrPetSearch)" autocomplete="off" style="margin-bottom:6px">
           <div id="nr-pet-results" style="max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);display:none;"></div>
           <input type="hidden" id="nr-pet-id">
           <div id="nr-pet-selected" style="display:none;background:var(--blue-dim);border:1px solid var(--blue-border);border-radius:8px;padding:7px 11px;font-size:12px;color:var(--blue);font-weight:600;display:flex;align-items:center;justify-content:space-between;"></div>
@@ -1935,7 +1941,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="modal-handle"></div>
         <div class="modal-title">Cambio de propietario</div>
         <div class="modal-sub" id="transfer-sub"></div>
-        <div class="fg"><label>Buscar tutor</label><input class="fi" id="transfer-search" placeholder="Nombre del tutor..." oninput="renderTransferList()"></div>
+        <div class="fg"><label>Buscar tutor</label><input class="fi" id="transfer-search" placeholder="Nombre del tutor..." oninput="deb('transfer',renderTransferList)"></div>
         <div id="transfer-list" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
         <button class="save-btn" id="transfer-save-btn" onclick="confirmTransfer()" style="display:none">Confirmar cambio</button>
       </div>
@@ -1962,7 +1968,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
         <div class="fg"><label>Hora</label><input class="fi" id="appt-time" type="time"></div>
         <div class="fg">
           <label>Tutor</label>
-          <input class="fi" id="appt-tutor-search" placeholder="🔍 Buscar tutor..." oninput="renderApptTutorSearch()" autocomplete="off" style="margin-bottom:6px">
+          <input class="fi" id="appt-tutor-search" placeholder="🔍 Buscar tutor..." oninput="deb('appt',renderApptTutorSearch)" autocomplete="off" style="margin-bottom:6px">
           <div id="appt-tutor-results" style="max-height:150px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);display:none;"></div>
           <input type="hidden" id="appt-tutor-id">
           <div id="appt-tutor-selected" style="display:none"></div>
@@ -1981,7 +1987,7 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
       <div class="modal">
         <div class="modal-handle"></div>
         <div class="modal-title">Buscar paciente</div>
-        <input class="gsearch-input" id="gsearch-input" placeholder="Nombre del tutor o mascota…" oninput="renderGSearch()" autofocus>
+        <input class="gsearch-input" id="gsearch-input" placeholder="Nombre del tutor o mascota…" oninput="deb('gsearch',renderGSearch)" autofocus>
         <div id="gsearch-results"></div>
       </div>
     </div>
@@ -2068,16 +2074,16 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
     <div class="modal-wrap" id="m-collab" onclick="closeIfOutside(event,'m-collab')">
       <div class="modal">
         <div class="modal-handle"></div>
-        <div class="modal-title">❤️ Donar</div>
-        <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px;">
-          <p style="margin-bottom:10px">Esta app es gratuita y va a seguir siéndolo. Si te resulta útil y querés apoyar su desarrollo, cualquier contribución es bienvenida y nos permite seguir mejorándola.</p>
-          <p>Dejanos tu contacto y te enviamos los datos para hacer una transferencia o un link de pago. No hay monto mínimo — lo que puedas y quieras.</p>
+        <div class="modal-title">❤️ Apoyar VetNode</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:20px;">
+          <p style="margin-bottom:10px">Esta app es gratuita y va a seguir siéndolo. Si te resulta útil, cualquier contribución nos ayuda a mantenerla y seguir mejorándola.</p>
+          <p>Podés donar de forma segura desde cualquier país con tarjeta o PayPal, en el monto que quieras.</p>
         </div>
-        <div class="fg"><label>Nombre</label><input class="fi" id="col-name" placeholder="Tu nombre"></div>
-        <div class="fg"><label>Mail</label><input class="fi" id="col-mail" placeholder="tu@mail.com" type="email"></div>
-        <div class="fg"><label>WhatsApp (opcional)</label><input class="fi" id="col-wa" placeholder="+54 11 1234-5678" type="tel"></div>
-        <div class="fg"><label>Mensaje (opcional)</label><textarea class="fi" id="col-msg" rows="2" placeholder="Algo que quieras decirnos…" style="resize:none;min-height:60px"></textarea></div>
-        <button class="save-btn green" onclick="sendCollab()">Enviar mis datos</button>
+        <a href="https://ko-fi.com/vetnode" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#FF5E5B;color:white;border-radius:var(--radius);padding:14px;font-size:15px;font-weight:800;font-family:var(--font);text-decoration:none;margin-bottom:10px;">
+          <svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:white;flex-shrink:0;"><path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.057-.108-.09-.108-.09-.443-.441-3.368-3.049-4.034-3.954-.709-.965-1.041-2.7-.091-3.71.951-1.01 3.005-1.086 4.363.407 0 0 1.565-1.782 3.468-.963 1.904.82 1.832 3.011.723 4.311zm6.173.478c-.928.116-1.682.028-1.682.028V7.284h1.77s1.971.551 1.971 2.638c0 1.913-.985 2.667-2.059 3.015z"/></svg>
+          Donar en Ko-fi
+        </a>
+        <button class="del-btn" style="border-color:var(--border2);color:var(--text3);width:100%;" onclick="closeModal('m-collab')">Cerrar</button>
       </div>
     </div>
 
@@ -2213,11 +2219,24 @@ function getAuthHeaders(){
 }
 function getUserId(){const s=getSession();return s?.user?.id||null;}
 
+// Supabase devuelve como máximo 1000 filas por consulta: se pide por páginas
 async function sbSelect(table,filters=''){
   const uid=getUserId();if(!uid)return[];
-  const url=`${SUPABASE_URL}/rest/v1/${table}?user_id=eq.${uid}&${filters}&order=id.asc`;
-  const r=await fetch(url,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
-  if(!r.ok)return[];return await r.json();
+  const PAGE=1000;let all=[];let offset=0;
+  while(true){
+    const url=`${SUPABASE_URL}/rest/v1/${table}?user_id=eq.${uid}&${filters}&order=id.asc&limit=${PAGE}&offset=${offset}`;
+    const r=await fetch(url,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
+    if(!r.ok){
+      if(offset===0)return[];
+      throw new Error('sbSelect '+table+' falló en la página desde '+offset+' (estado '+r.status+')');
+    }
+    const rows=await r.json();
+    all=all.concat(rows);
+    if(rows.length<PAGE)break;
+    offset+=PAGE;
+    if(offset>200000)break; // salvaguarda
+  }
+  return all;
 }
 async function sbSelectProfile(){
   const uid=getUserId();if(!uid)return null;
@@ -2249,11 +2268,96 @@ const toVet=r=>(({id:r.id,name:r.name,phone:r.phone||'',license:r.license||'',ph
 const fromVet=(v,uid)=>{const o={user_id:uid,name:v.name,phone:v.phone||'',license:v.license||'',photo:v.photo||null,is_active:!!v.isActive};if(v.id&&/^[0-9a-f-]{36}$/i.test(v.id))o.id=v.id;return o;};
 
 // ── Cache (for instant UI reads) ──
+// Cache en memoria: localStorage se parsea una sola vez por clave y se invalida al guardar.
+// get() devuelve una copia superficial (array/objeto) para que sort/push/splice de quien llama
+// no alteren la copia en memoria. Los objetos internos se comparten (mismo comportamiento
+// que antes cuando se modifica un elemento y luego se llama a saveX()).
+const _MEM=new Map();
 const CACHE={
-  get(k){try{return JSON.parse(localStorage.getItem('va_'+k)||'null');}catch(e){return null;}},
-  set(k,v){localStorage.setItem('va_'+k,JSON.stringify(v));},
+  _raw(k){
+    if(_MEM.has(k))return _MEM.get(k);
+    let v=null;
+    try{v=JSON.parse(localStorage.getItem('va_'+k)||'null');}catch(e){v=null;}
+    _MEM.set(k,v);return v;
+  },
+  get(k){
+    const v=this._raw(k);
+    if(Array.isArray(v))return v.slice();
+    if(v&&typeof v==='object')return {...v};
+    return v;
+  },
+  set(k,v){
+    _MEM.delete(k);
+    localStorage.setItem('va_'+k,JSON.stringify(v));
+  },
+  clearMem(){_MEM.clear();},
   id(){const n=(this.get('seq')||0)+1;this.set('seq',n);return n;}
 };
+// Si otra pestaña modifica los datos, descartar la copia en memoria
+window.addEventListener('storage',e=>{
+  if(e.key===null){CACHE.clearMem();return;}
+  if(e.key&&e.key.startsWith('va_'))_MEM.delete(e.key.slice(3));
+});
+
+// ── Índice de última visita (por mascota y por tutor) ──
+// Se recalcula solo cuando cambian visits o pets (por identidad del array en memoria).
+let _visIdx={visits:undefined,pets:undefined,idx:null};
+function getVisitIndex(){
+  const visits=CACHE._raw('visits')||[];
+  const pets=CACHE._raw('pets')||[];
+  if(_visIdx.idx&&_visIdx.visits===visits&&_visIdx.pets===pets)return _visIdx.idx;
+  const lastByPet=new Map();
+  for(const vt of visits){
+    const cur=lastByPet.get(vt.petId);
+    if(cur===undefined||vt.date>cur)lastByPet.set(vt.petId,vt.date);
+  }
+  const petsByTutor=new Map();
+  const lastByTutor=new Map();
+  for(const p of pets){
+    let arr=petsByTutor.get(p.tutorId);
+    if(!arr){arr=[];petsByTutor.set(p.tutorId,arr);}
+    arr.push(p);
+    const d=lastByPet.get(p.id);
+    if(d!==undefined){
+      const cur=lastByTutor.get(p.tutorId);
+      if(cur===undefined||d>cur)lastByTutor.set(p.tutorId,d);
+    }
+  }
+  const idx={lastByPet,petsByTutor,lastByTutor};
+  _visIdx={visits,pets,idx};
+  return idx;
+}
+
+// ── Debounce para buscadores ──
+const _debT={};
+function deb(key,fn,ms){clearTimeout(_debT[key]);_debT[key]=setTimeout(fn,ms==null?150:ms);}
+// Si en este navegador entró otra cuenta, descartar el cache de la anterior
+// (evita ver/reenviar datos ajenos y errores de permisos al guardar)
+function _clearLocalAccountData(){
+  try{
+    Object.keys(localStorage).forEach(k=>{
+      if(k.startsWith('va_')||k.startsWith('vn_sy_')||k==='vn_pending_sync'||k==='vn_cache_owner')localStorage.removeItem(k);
+    });
+  }catch(e){}
+  CACHE.clearMem();
+}
+(function guardCacheOwner(){
+  try{
+    const uid=getUserId();if(!uid)return;
+    const owner=localStorage.getItem('vn_cache_owner');
+    if(owner&&owner!==uid)_clearLocalAccountData();
+    localStorage.setItem('vn_cache_owner',uid);
+  }catch(e){}
+})();
+async function doLogout(){
+  // Intentar enviar cambios pendientes antes de limpiar (máx. 4 s)
+  try{
+    if(getPending().length)await Promise.race([flushPending(),new Promise(r=>setTimeout(r,4000))]);
+  }catch(e){}
+  _clearLocalAccountData();
+  localStorage.removeItem('vn_session');
+  window.location.href='index.html';
+}
 
 // ── Sync from Supabase on load ──
 async function syncFromSupabase(){
@@ -2266,6 +2370,13 @@ async function syncFromSupabase(){
       sbSelect('reminders'),sbSelect('appointments'),
       sbSelect('vets'),sbSelect('contacts'),sbSelect('custom_vaccs'),sbSelectProfile()
     ]);
+    // Marcar lo recibido como ya sincronizado (evita reenviar filas sin cambios)
+    _seedSynced('tutors',tutors,toTutor,fromTutor,uid);
+    _seedSynced('pets',pets,toPet,fromPet,uid);
+    _seedSynced('visits',visits,toVisit,fromVisit,uid);
+    _seedSynced('reminders',rems,toReminder,fromReminder,uid);
+    _seedSynced('appointments',appts,toAppt,fromAppt,uid);
+    _seedSynced('vets',vets,toVet,fromVet,uid);
     if(tutors.length||!CACHE.get('tutors'))CACHE.set('tutors',tutors.map(toTutor));
     if(pets.length||!CACHE.get('pets'))CACHE.set('pets',pets.map(toPet));
     if(visits.length||!CACHE.get('visits'))CACHE.set('visits',visits.map(toVisit));
@@ -2280,6 +2391,9 @@ async function syncFromSupabase(){
       if(profile.clinic_phone)s.clinicPhone=profile.clinic_phone;
       if(profile.clinic_addr)s.clinicAddr=profile.clinic_addr;
       if(profile.clinic_photo)s.clinicPhoto=profile.clinic_photo;
+      if(profile.clinic_country)s.clinicCountry=profile.clinic_country;
+      if(profile.clinic_state)s.clinicState=profile.clinic_state;
+      if(profile.clinic_city)s.clinicCity=profile.clinic_city;
       const av=vets.find(v=>v.is_active);if(av)s.activeVetId=av.id;
       CACHE.set('settings',s);
     }
@@ -2298,28 +2412,103 @@ const PENDING_KEY='vn_pending_sync';
 function getPending(){try{return JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');}catch{return[];}}
 function addPending(table,rows){
   const q=getPending();
-  // merge: replace existing entry for same table
+  // merge por id dentro de la misma tabla (las filas sin id se reemplazan por las más recientes)
   const idx=q.findIndex(x=>x.table===table);
-  if(idx>-1)q[idx].rows=rows;else q.push({table,rows});
-  localStorage.setItem(PENDING_KEY,JSON.stringify(q));
+  if(idx>-1){
+    const byId=new Map();
+    (q[idx].rows||[]).forEach(r=>{if(r.id)byId.set(r.id,r);});
+    rows.forEach(r=>{if(r.id)byId.set(r.id,r);});
+    q[idx].rows=[...byId.values(),...rows.filter(r=>!r.id)];
+  }else q.push({table,rows});
+  try{localStorage.setItem(PENDING_KEY,JSON.stringify(q));}catch(e){console.error('pending quota',e);}
+}
+
+// ── Sync incremental: solo se envían filas nuevas o modificadas ──
+const SB_CHUNK=20;
+function _rowHash(r){
+  const s=JSON.stringify(r);let h1=0xdeadbeef,h2=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)+'.'+s.length;
+}
+function _syncKey(t){return 'vn_sy_'+(getUserId()||'')+'_'+t;}
+function _getSynced(t){try{return JSON.parse(localStorage.getItem(_syncKey(t))||'{}');}catch(e){return{};}}
+function _setSynced(t,m){try{localStorage.setItem(_syncKey(t),JSON.stringify(m));}catch(e){}}
+function _markSynced(t,rows){const m=_getSynced(t);rows.forEach(r=>{if(r.id)m[r.id]=_rowHash(r);});_setSynced(t,m);}
+// Registra como "ya sincronizado" lo que acaba de llegar desde Supabase
+function _seedSynced(t,dbRows,toFn,fromFn,uid){
+  if(!dbRows||!dbRows.length)return;
+  const m={};
+  dbRows.forEach(r=>{const x=fromFn(toFn(r),uid);if(x.id)m[x.id]=_rowHash(x);});
+  _setSynced(t,m);
+}
+const _sbTimeout=()=>window.SB_TIMEOUT_MS||45000;
+async function _sbPost(table,rows){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),_sbTimeout());
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}`,{method:'POST',signal:ctl.signal,headers:{...getAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal,resolution=merge-duplicates'},body:JSON.stringify(rows)});
+    if(r.ok){_markSynced(table,rows);return true;}
+  }catch(e){}
+  finally{clearTimeout(to);}
+  return false;
+}
+// Quita de la cola local las filas que ya se enviaron (misma versión de la fila)
+function _removePending(table,rows){
+  if(!rows||!rows.length)return;
+  const q=getPending();const i=q.findIndex(x=>x.table===table);if(i<0)return;
+  const key=r=>(r.id?r.id:'~')+'|'+_rowHash(r);
+  const gone=new Set(rows.map(key));
+  q[i].rows=(q[i].rows||[]).filter(r=>!gone.has(key(r)));
+  if(!q[i].rows.length)q.splice(i,1);
+  try{localStorage.setItem(PENDING_KEY,JSON.stringify(q));}catch(e){}
+}
+// Envía en lotes chicos (con id y sin id por separado). Devuelve las filas que fallaron.
+async function _sbPostAll(table,rows){
+  const failed=[];
+  const withId=rows.filter(r=>r.id),noId=rows.filter(r=>!r.id);
+  for(const grp of [withId,noId]){
+    for(let i=0;i<grp.length;i+=SB_CHUNK){
+      const chunk=grp.slice(i,i+SB_CHUNK);
+      if(!await _sbPost(table,chunk))failed.push(...chunk);
+    }
+  }
+  return failed;
 }
 async function flushPending(){
   const q=getPending();if(!q.length)return;
   const uid=getUserId();if(!uid)return;
-  const remaining=[];
-  for(const item of q){
-    try{
-      const r=await fetch(`${SUPABASE_URL}/rest/v1/${item.table}`,{method:'POST',headers:{...getAuthHeaders(),'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(item.rows)});
-      if(!r.ok)remaining.push(item);
-    }catch{remaining.push(item);}
-  }
-  localStorage.setItem(PENDING_KEY,JSON.stringify(remaining));
-  if(remaining.length<q.length)showToast(`${q.length-remaining.length} cambio${q.length-remaining.length>1?'s':''} sincronizado${q.length-remaining.length>1?'s':''} ✓`);
-}
-const _sbSave=async(table,rows,mapper)=>{
-  const uid=getUserId();if(!uid||!rows.length)return;
   if(isTokenExpired())await refreshSession();
-  const mapped=rows.map(r=>mapper(r,uid));
+  const remaining=[];let sent=0;
+  for(const item of q){
+    const synced=_getSynced(item.table);
+    const todo=(item.rows||[]).filter(r=>!r.id||synced[r.id]!==_rowHash(r));
+    const failed=await _sbPostAll(item.table,todo);
+    sent+=todo.length-failed.length;
+    if(failed.length)remaining.push({table:item.table,rows:failed});
+  }
+  try{localStorage.setItem(PENDING_KEY,JSON.stringify(remaining));}catch(e){}
+  if(sent>0)showToast(`${sent} cambio${sent>1?'s':''} sincronizado${sent>1?'s':''} ✓`);
+}
+// Los guardados se ejecutan en orden (tutor → mascota → visita) para no violar FKs por carreras
+let _sbChain=Promise.resolve();
+const _sbSave=(table,rows,mapper)=>{
+  const uid=getUserId();if(!uid||!rows.length)return Promise.resolve();
+  const mapped=rows.map(r=>mapper(r,uid)); // foto de los datos al momento de guardar
+  // 1) Primero a la cola local: si se cae la red, se cuelga un pedido o se cierra la página, no se pierde
+  try{
+    const sy=_getSynced(table);
+    const pend=mapped.filter(r=>!r.id||sy[r.id]!==_rowHash(r));
+    if(pend.length)addPending(table,pend);
+  }catch(e){console.error('pending write-ahead',e);}
+  // 2) Envío en orden; un pedido colgado nunca bloquea los siguientes
+  _sbChain=_sbChain
+    .then(()=>Promise.race([_sbSendMapped(table,mapped),new Promise(res=>setTimeout(res,_sbTimeout()*2))]))
+    .catch(e=>console.error('sbSave',table,e));
+  return _sbChain;
+};
+const _sbSendMapped=async(table,mapped)=>{
+  if(isTokenExpired())await refreshSession();
   // Detectar filas con FKs inválidas y avisar al usuario
   if(table==='visits'&&mapped.some(r=>!r.pet_id)){
     showToastLong('⚠️ Algunos datos no pudieron sincronizarse. Contactá a soporte@vetnode.app');
@@ -2327,11 +2516,17 @@ const _sbSave=async(table,rows,mapper)=>{
   if(table==='pets'&&mapped.some(r=>!r.tutor_id)){
     showToastLong('⚠️ Algunos datos no pudieron sincronizarse. Contactá a soporte@vetnode.app');
   }
-  if(!navigator.onLine){addPending(table,mapped);showToast('Sin conexión — se sincronizará al volver 📶');return;}
-  try{
-    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}`,{method:'POST',headers:{...getAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal,resolution=merge-duplicates'},body:JSON.stringify(mapped)});
-    if(!r.ok){addPending(table,mapped);showToast('Error al guardar — se reintentará al sincronizar');}
-  }catch{addPending(table,mapped);showToast('Sin conexión — se sincronizará al volver 📶');}
+  // Solo filas nuevas o modificadas desde la última sincronización
+  const synced=_getSynced(table);
+  const already=mapped.filter(r=>r.id&&synced[r.id]===_rowHash(r));
+  const changed=mapped.filter(r=>!r.id||synced[r.id]!==_rowHash(r));
+  if(already.length)_removePending(table,already);
+  if(!changed.length)return;
+  if(!navigator.onLine){addPending(table,changed);showToast('Sin conexión — se sincronizará al volver 📶');return;}
+  const failed=await _sbPostAll(table,changed);
+  const failedSet=new Set(failed);
+  _removePending(table,changed.filter(r=>!failedSet.has(r)));
+  if(failed.length){addPending(table,failed);showToast('Error al guardar — se reintentará al sincronizar');}
 };
 
 // ── DB accessors ──
@@ -2456,7 +2651,10 @@ function go(id){
 //  MODALS
 // ══════════════════════════════════════════════════
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  if(id==='m-profile'){const w=document.getElementById('profile-pw-wrap');if(w)w.innerHTML='';}
+}
 function closeIfOutside(e,id){if(e.target===document.getElementById(id))closeModal(id);}
 
 // ══════════════════════════════════════════════════
@@ -2510,6 +2708,9 @@ function openClinicModal(){
   document.getElementById('clinic-name-fi').value=s.clinic||'';
   document.getElementById('clinic-phone-fi').value=s.clinicPhone||'';
   document.getElementById('clinic-addr-fi').value=s.clinicAddr||'';
+  document.getElementById('clinic-country-fi').value=s.clinicCountry||'';
+  document.getElementById('clinic-state-fi').value=s.clinicState||'';
+  document.getElementById('clinic-city-fi').value=s.clinicCity||'';
   const logo=document.getElementById('clinic-modal-logo');
   if(s.clinicPhoto)logo.innerHTML=`<img src="${s.clinicPhoto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
   else logo.innerHTML='+';
@@ -2520,9 +2721,12 @@ function saveClinic(){
   s.clinic=document.getElementById('clinic-name-fi').value.trim();
   s.clinicPhone=document.getElementById('clinic-phone-fi').value.trim();
   s.clinicAddr=document.getElementById('clinic-addr-fi').value.trim();
+  s.clinicCountry=document.getElementById('clinic-country-fi').value.trim();
+  s.clinicState=document.getElementById('clinic-state-fi').value.trim();
+  s.clinicCity=document.getElementById('clinic-city-fi').value.trim();
   CACHE.set('settings',s);
   const uid=getUserId();
-  if(uid)sbUpsert('profiles',{id:uid,clinic_name:s.clinic,clinic_phone:s.clinicPhone,clinic_addr:s.clinicAddr});
+  if(uid)sbUpsert('profiles',{id:uid,clinic_name:s.clinic,clinic_phone:s.clinicPhone,clinic_addr:s.clinicAddr,clinic_country:s.clinicCountry,clinic_state:s.clinicState,clinic_city:s.clinicCity});
   loadSettings();closeModal('m-clinic');showToast('Clínica guardada ✓');
 }
 function triggerClinicPhoto(){document.getElementById('clinic-photo-input').click();}
@@ -2634,7 +2838,7 @@ function vetBadgeHtml(vetId){
   const vt=getVets().find(v=>v.id===vetId);if(!vt)return'';
   const initials=(vt.name||'?').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
   const inner=vt.photo?`<img src="${vt.photo}" style="width:100%;height:100%;object-fit:cover;">`:`<span style="font-size:9px;font-weight:700">${initials}</span>`;
-  return`<div class="v-vet-badge" onclick="event.stopPropagation();showVetTooltip(${vetId})">${inner}</div>`;
+  return`<div class="v-vet-badge" onclick="event.stopPropagation();showVetTooltip('${vetId}')">${inner}</div>`;
 }
 
 // ══════════════════════════════════════════════════
@@ -2672,14 +2876,16 @@ function doRestore(input){
 function renderTutors(){
   showAllTutorsFlag=showAllTutorsFlag&&!(document.getElementById('search-tutors')?.value||'').trim();
   const q=(document.getElementById('search-tutors')?.value||'').toLowerCase();
-  const pets=getPets();const visits=getVisits();
+  const {petsByTutor,lastByTutor}=getVisitIndex();
+  const NO_PETS=[];
+  const petsOf=id=>petsByTutor.get(id)||NO_PETS;
   const THREE_DAYS=3*24*60*60*1000;
   const cutoff=Date.now()-THREE_DAYS;
 
   // match tutors by name/phone OR by any of their pets' names
   let tutors=getTutors().filter(t=>{
     if(t.name.toLowerCase().includes(q)||(t.phone||'').includes(q))return true;
-    if(q&&pets.some(p=>p.tutorId===t.id&&p.name.toLowerCase().includes(q)))return true;
+    if(q&&petsOf(t.id).some(p=>p.name.toLowerCase().includes(q)))return true;
     return false;
   });
 
@@ -2687,20 +2893,18 @@ function renderTutors(){
   const showingRecent=!q&&!tutorDateFrom&&!tutorDateTo&&!showAllTutorsFlag;
   if(showingRecent){
     tutors=tutors.filter(t=>{
-      const mp=pets.filter(p=>p.tutorId===t.id);
-      const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
-      return lv&&lv.date>=cutoff;
+      const d=lastByTutor.get(t.id);
+      return d!==undefined&&d>=cutoff;
     });
   }
 
   // apply date range filter on last visit
   if(tutorDateFrom||tutorDateTo){
     tutors=tutors.filter(t=>{
-      const mp=pets.filter(p=>p.tutorId===t.id);
-      const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
-      if(!lv)return false;
-      if(tutorDateFrom&&lv.date<tutorDateFrom)return false;
-      if(tutorDateTo&&lv.date>tutorDateTo)return false;
+      const d=lastByTutor.get(t.id);
+      if(d===undefined)return false;
+      if(tutorDateFrom&&d<tutorDateFrom)return false;
+      if(tutorDateTo&&d>tutorDateTo)return false;
       return true;
     });
   }
@@ -2708,11 +2912,7 @@ function renderTutors(){
   if(tutorSort==='alpha-asc')tutors.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   else if(tutorSort==='alpha-desc')tutors.sort((a,b)=>b.name.localeCompare(a.name,'es'));
   else if(tutorSort==='address')tutors.sort((a,b)=>(a.address||'').localeCompare(b.address||'','es'));
-  else tutors.sort((a,b)=>{
-    const la=visits.filter(v=>pets.filter(p=>p.tutorId===a.id).some(p=>p.id===v.petId)).sort((x,y)=>y.date-x.date)[0];
-    const lb=visits.filter(v=>pets.filter(p=>p.tutorId===b.id).some(p=>p.id===v.petId)).sort((x,y)=>y.date-x.date)[0];
-    return(lb?lb.date:0)-(la?la.date:0);
-  });
+  else tutors.sort((a,b)=>(lastByTutor.get(b.id)||0)-(lastByTutor.get(a.id)||0));
 
   const el=document.getElementById('tutors-list');
 
@@ -2731,11 +2931,11 @@ function renderTutors(){
     }</div>`;return;
   }
   el.innerHTML=bannerHtml+(showingRecent?`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:11px;color:var(--text3);font-weight:600">ÚLTIMOS 3 DÍAS</span><span onclick="showAllTutors()" style="font-size:11px;color:var(--blue);font-weight:700;cursor:pointer">Ver todos →</span></div>`:'')+tutors.map(t=>{
-    const mp=pets.filter(p=>p.tutorId===t.id);
-    const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
+    const mp=petsOf(t.id);
+    const lvd=lastByTutor.get(t.id);
     return`<div class="tutor-row">
       <div class="tutor-card" onclick="openTutor('${t.id}')">
-        <div class="tc-top"><div class="tc-av">👤</div><div class="tc-info"><div class="tc-name">${t.name}${t.alertActive&&t.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${t.alertText})</span>`:''}</div><div class="tc-phone">${t.phone||''}</div></div><div class="tc-last">${lv?timeAgo(lv.date):''}</div></div>
+        <div class="tc-top"><div class="tc-av">👤</div><div class="tc-info"><div class="tc-name">${t.name}${t.alertActive&&t.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${t.alertText})</span>`:''}</div><div class="tc-phone">${t.phone||''}</div></div><div class="tc-last">${lvd!==undefined?timeAgo(lvd):''}</div></div>
         ${mp.length?`<div class="tc-pets">${mp.map(p=>{const match=q&&p.name.toLowerCase().includes(q);return`<div class="pet-chip"${match?' style="background:var(--blue-dim);border-color:var(--blue-border);color:var(--blue)"':''}>${petEmoji(p.species)} ${p.name}${p.deceased?' ✝':''}</div>`;}).join('')}</div>`:''}
       </div>
       <div class="opts-btn" onclick="event.stopPropagation();showTutorCtx(event,'${t.id}')"><span></span><span></span><span></span></div>
@@ -2764,17 +2964,17 @@ function renderHomeSearch(){
   const results=document.getElementById('home-search-results');
   if(!results)return;
   if(!q){results.classList.remove('open');results.innerHTML='';return;}
-  const pets=getPets();const visits=getVisits();const tutors=getTutors();
+  const {petsByTutor,lastByTutor}=getVisitIndex();const tutors=getTutors();
   const items=[];
   tutors.forEach(t=>{
-    const mp=pets.filter(p=>p.tutorId===t.id);
-    const lv=visits.filter(v=>mp.some(p=>p.id===v.petId)).sort((a,b)=>b.date-a.date)[0];
+    const mp=petsByTutor.get(t.id)||[];
+    const last=lastByTutor.get(t.id);
     if(t.name.toLowerCase().includes(q)||(t.phone||'').includes(q)){
-      items.push({type:'tutor',id:t.id,name:t.name,sub:t.phone||'Tutor',last:lv?.date});
+      items.push({type:'tutor',id:t.id,name:t.name,sub:t.phone||'Tutor',last});
     }
     mp.forEach(p=>{
       if(p.name.toLowerCase().includes(q)){
-        items.push({type:'pet',id:p.id,tutorId:t.id,name:p.name,sub:t.name,species:p.species,last:lv?.date});
+        items.push({type:'pet',id:p.id,tutorId:t.id,name:p.name,sub:t.name,species:p.species,last});
       }
     });
   });
@@ -2805,19 +3005,19 @@ function renderTutorProfile(){
   document.getElementById('tutor-hdr-sub').textContent=[t.phone,t.city].filter(Boolean).join(' · ');
   const q=(document.getElementById('search-pets')?.value||'').toLowerCase();
   let pets=getPets().filter(p=>p.tutorId===t.id&&p.name.toLowerCase().includes(q));
-  const visits=getVisits();
+  const {lastByPet}=getVisitIndex();
   if(petSort==='alpha-asc')pets.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   else if(petSort==='alpha-desc')pets.sort((a,b)=>b.name.localeCompare(a.name,'es'));
   else if(petSort==='species')pets.sort((a,b)=>(a.species||'').localeCompare(b.species||'','es'));
-  else pets.sort((a,b)=>{const la=visits.filter(v=>v.petId===a.id).sort((x,y)=>y.date-x.date)[0];const lb=visits.filter(v=>v.petId===b.id).sort((x,y)=>y.date-x.date)[0];return(lb?lb.date:0)-(la?la.date:0);});
+  else pets.sort((a,b)=>(lastByPet.get(b.id)||0)-(lastByPet.get(a.id)||0));
   const el=document.getElementById('pets-list');
   if(!pets.length){el.innerHTML=`<div class="empty-state" style="padding:24px 0"><span class="emoji">🐾</span>Sin mascotas.<br>Tocá <strong>+ Nueva mascota</strong>.</div>`;return;}
   el.innerHTML=pets.map(p=>{
-    const lv=visits.filter(v=>v.petId===p.id).sort((a,b)=>b.date-a.date)[0];
+    const lvd=lastByPet.get(p.id);
     return`<div class="pet-btn" onclick="openPet('${p.id}')">
       <div class="pet-ico ${petClass(p.species)}">${petEmoji(p.species)}</div>
       <div class="pet-info"><div class="pet-name">${p.name}${p.deceased?`<span class="pet-deceased">Fallecido/a</span>`:''}${p.alertActive&&p.alertText?` <span style="font-size:10px;color:var(--yellow);font-weight:600">(${p.alertText})</span>`:''}</div><div class="pet-sub">${[p.species,p.breed,calcAgeStr(p.dob),p.castrated?'Castrado/a':null].filter(Boolean).join(' · ')}</div></div>
-      <div class="pet-right"><div class="pet-last">${lv?timeAgo(lv.date):''}</div><div class="pet-dots" onclick="event.stopPropagation();showPetCtx(event,'${p.id}')"><span></span><span></span><span></span></div></div>
+      <div class="pet-right"><div class="pet-last">${lvd!==undefined?timeAgo(lvd):''}</div><div class="pet-dots" onclick="event.stopPropagation();showPetCtx(event,'${p.id}')"><span></span><span></span><span></span></div></div>
     </div>`;
   }).join('');
 }
@@ -2880,7 +3080,7 @@ function renderPetProfile(){
     const vt2=getVets().find(vv=>vv.id===vt.vetId);
     const vetTooltip=vt2?vt2.name:'';
     const vetInner=vt2?(vt2.photo?`<img src="${vt2.photo}" style="width:100%;height:100%;object-fit:cover;">`:`<span style="font-size:9px;font-weight:700">${(vt2.name||'?').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()}</span>`):'';
-    const vetBadge=vetInner?`<div class="v-vet-badge" title="${vetTooltip}" onclick="event.stopPropagation();showVetTooltip(${vt.vetId})">${vetInner}</div>`:'<div class="v-vet-badge" style="opacity:0;pointer-events:none"></div>';
+    const vetBadge=vetInner?`<div class="v-vet-badge" title="${vetTooltip}" onclick="event.stopPropagation();showVetTooltip('${vt.vetId}')">${vetInner}</div>`:'<div class="v-vet-badge" style="opacity:0;pointer-events:none"></div>';
     return`<div class="visit-bubble-wrap">
       ${vetBadge}
       <div class="visit-bubble" onclick="openVisitDetail('${vt.id}')">
@@ -3143,7 +3343,6 @@ function openHelpForm(){
 }
 function openWhyApp(){openModal('m-whyapp');}
 function openDonate(){
-  ['col-name','col-mail','col-wa','col-msg'].forEach(id=>document.getElementById(id).value='');
   openModal('m-collab');
 }
 function sendHelp(){
@@ -3704,10 +3903,11 @@ function renderGSearch(){
   const q=(document.getElementById('gsearch-input').value||'').toLowerCase().trim();
   const el=document.getElementById('gsearch-results');
   if(!q){el.innerHTML='';return;}
-  const tutors=getTutors().filter(t=>t.name.toLowerCase().includes(q));
+  const allTutors=getTutors();const tutorById=new Map(allTutors.map(t=>[t.id,t]));
+  const tutors=allTutors.filter(t=>t.name.toLowerCase().includes(q));
   const pets=getPets().filter(p=>p.name.toLowerCase().includes(q));
   const tutorHtml=tutors.length?`<div class="gsearch-label">Tutores</div>`+tutors.map(t=>`<div class="gsearch-result" onclick="closeModal('m-gsearch');openTutor('${t.id}')"><div class="tc-av" style="width:30px;height:30px;font-size:13px">👤</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${t.name}</div><div style="font-size:10px;color:var(--text3)">${t.phone||''}</div></div></div>`).join(''):'';
-  const petHtml=pets.length?`<div class="gsearch-label">Mascotas</div>`+pets.map(p=>{const t=getTutors().find(t=>t.id===p.tutorId);return`<div class="gsearch-result" onclick="closeModal('m-gsearch');S.tutorId='${p.tutorId}';openPet('${p.id}')"><div class="pet-ico ${petClass(p.species)}" style="width:30px;height:30px;font-size:15px">${petEmoji(p.species)}</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${p.name}</div><div style="font-size:10px;color:var(--text3)">${t?t.name:''}</div></div></div>`;}).join(''):'';
+  const petHtml=pets.length?`<div class="gsearch-label">Mascotas</div>`+pets.map(p=>{const t=tutorById.get(p.tutorId);return`<div class="gsearch-result" onclick="closeModal('m-gsearch');S.tutorId='${p.tutorId}';openPet('${p.id}')"><div class="pet-ico ${petClass(p.species)}" style="width:30px;height:30px;font-size:15px">${petEmoji(p.species)}</div><div><div style="font-size:13px;font-weight:700;color:var(--text)">${p.name}</div><div style="font-size:10px;color:var(--text3)">${t?t.name:''}</div></div></div>`;}).join(''):'';
   el.innerHTML=tutorHtml+petHtml||(tutorHtml||petHtml?'':'<div style="text-align:center;padding:20px;font-size:12px;color:var(--text3)">Sin resultados</div>');
 }
 
@@ -4545,8 +4745,10 @@ function openProfileModal(){
   document.getElementById('profile-country').value=meta.country||'';
   document.getElementById('profile-state').value=meta.state||'';
   document.getElementById('profile-city').value=meta.city||'';
-  document.getElementById('profile-password').value='';
-  document.getElementById('profile-password2').value='';
+  // Los campos de contraseña existen solo con el modal abierto (así el navegador no ofrece autocompletar ni guardar contraseñas en el resto de la app)
+  document.getElementById('profile-pw-wrap').innerHTML=
+    '<div class="fg"><label>Nueva contraseña</label><input class="fi" id="profile-password" type="password" name="vn-new-password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>'+
+    '<div class="fg"><label>Confirmar contraseña</label><input class="fi" id="profile-password2" type="password" name="vn-new-password-2" autocomplete="new-password" placeholder="Repetí la contraseña"></div>';
   document.getElementById('profile-error').style.display='none';
   openModal('m-profile');
 }
@@ -4616,8 +4818,23 @@ function _calcAge(dob){
   return y>0?`${y} año${y>1?'s':''}`:`${m} mes${m!==1?'es':''}`;
 }
 
-function exportHcExcel(){
-  if(typeof XLSX==='undefined'){showToast('Librería Excel no cargada');return;}
+// La librería de Excel se carga solo al exportar (no bloquea la carga de la app)
+let _xlsxPromise=null;
+function ensureXlsx(){
+  if(typeof XLSX!=='undefined')return Promise.resolve();
+  if(_xlsxPromise)return _xlsxPromise;
+  _xlsxPromise=new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload=()=>res();
+    sc.onerror=()=>{_xlsxPromise=null;rej(new Error('xlsx'));};
+    document.head.appendChild(sc);
+  });
+  return _xlsxPromise;
+}
+async function exportHcExcel(){
+  showToast('Preparando Excel…');
+  try{await ensureXlsx();}catch(e){showToast('No se pudo cargar el exportador de Excel. Revisá tu conexión e intentá de nuevo.');return;}
   const{pet,tutor,s,activeVet,visits}=_buildHcData();
   const wb=XLSX.utils.book_new();
   const data=[];
@@ -5006,8 +5223,9 @@ async function savePtScreen(){
 }
 
 // ── Descargar Excel ──
-function ptDownloadExcel(){
-  if(typeof XLSX==='undefined'){showToast('Librería Excel no cargada, reintentá');return;}
+async function ptDownloadExcel(){
+  showToast('Preparando Excel…');
+  try{await ensureXlsx();}catch(e){showToast('No se pudo cargar el exportador de Excel. Revisá tu conexión e intentá de nuevo.');return;}
   const p=getPets().find(p=>p.id===S.petId);
   const t=getTutors().find(t=>t.id===(p?p.tutorId:null));
   const s=getSettings();
@@ -5547,10 +5765,7 @@ async function ensureValidSession(){
     btn.className='config-row';
     btn.style.cssText='color:var(--red);cursor:pointer;';
     btn.innerHTML='<span class="cr-ico">🚪</span>Cerrar sesión';
-    btn.onclick=()=>{
-      localStorage.removeItem('vn_session');
-      window.location.href='index.html';
-    };
+    btn.onclick=()=>{doLogout();};
     configBottom.appendChild(btn);
   }
 })();
