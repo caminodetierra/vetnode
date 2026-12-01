@@ -2293,6 +2293,7 @@ const CACHE={
   clearMem(){_MEM.clear();},
   id(){const n=(this.get('seq')||0)+1;this.set('seq',n);return n;}
 };
+
 // Si otra pestaña modifica los datos, descartar la copia en memoria
 window.addEventListener('storage',e=>{
   if(e.key===null){CACHE.clearMem();return;}
@@ -2331,6 +2332,8 @@ function getVisitIndex(){
 // ── Debounce para buscadores ──
 const _debT={};
 function deb(key,fn,ms){clearTimeout(_debT[key]);_debT[key]=setTimeout(fn,ms==null?150:ms);}
+
+
 // Si en este navegador entró otra cuenta, descartar el cache de la anterior
 // (evita ver/reenviar datos ajenos y errores de permisos al guardar)
 function _clearLocalAccountData(){
@@ -2340,6 +2343,8 @@ function _clearLocalAccountData(){
     });
   }catch(e){}
   CACHE.clearMem();
+
+
 }
 (function guardCacheOwner(){
   try{
