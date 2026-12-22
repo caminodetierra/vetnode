@@ -1494,26 +1494,6 @@ body.fs-sm .btn-lbl, body.fs-md .btn-lbl, body.fs-lg .btn-lbl { font-size:1em; }
       </div>
     </div>
 
-    <!-- STATS -->
-    <div class="screen" id="s-stats">
-      <div class="screen-header">
-        <button class="back-btn" onclick="go('s-home')">←</button>
-        <div class="hdr-info"><div class="hdr-title">Estadísticas</div></div>
-        <div class="hdr-actions"><button class="icon-btn" onclick="openGlobalSearch()">🔍</button></div>
-      </div>
-      <div class="stats-tabs">
-        <div class="stats-tab active" id="tab-personal" onclick="setStatsTab('personal')">Mi clínica</div>
-        <div class="stats-tab" id="tab-global" onclick="setStatsTab('global')">Global</div>
-      </div>
-      <div class="stats-species-bar" id="stats-species-bar" style="display:none">
-        <div class="spc-btn active" onclick="setStatSpecies('')">Todos</div>
-        <div class="spc-btn" onclick="setStatSpecies('Canino')">🐕 Canino</div>
-        <div class="spc-btn" onclick="setStatSpecies('Felino')">🐈 Felino</div>
-        <div class="spc-btn" onclick="setStatSpecies('Otro')">🐾 Otro</div>
-      </div>
-      <div class="stats-body" id="stats-body"></div>
-    </div>
-
     <!-- CALENDAR -->
     <div class="screen" id="s-calendar">
       <div class="screen-header">
@@ -2153,7 +2133,6 @@ async function syncFromSupabase(){
     loadSettings();renderRightPanel();
     showToast('Datos sincronizados ✓');
     flushPending();
-    pushStatsGlobal();
     maybeShowWelcome();
   }catch(e){console.error('Sync error',e);}
 }
@@ -2278,8 +2257,6 @@ let calSelected=new Date();
 let editingVisitId=null;
 let transferPetId=null,transferTutorId=null;
 let editingVetId=null,vetPhotoData=null;
-let statsView={level:'organs',organ:null,diag:null,tab:'personal',species:''};
-const PIE_COLORS=['#4a90e2','#52c97a','#f5c842','#f06a6a','#9b72e8','#40c4c4','#ff9040','#e060a0','#70c040','#8090ff'];
 
 // ══════════════════════════════════════════════════
 //  NAV
@@ -2296,7 +2273,7 @@ function go(id){
   if(navInner)navInner.style.display=isHome?'none':'flex';
   if(navInner){
     navInner.querySelectorAll('.sidebar-item').forEach(el=>el.classList.remove('active'));
-    const map={'s-patients':2,'s-reminders':3,'s-calendar':4,'s-stats':5};
+    const map={'s-patients':2,'s-reminders':3,'s-calendar':4};
     if(map[id]!==undefined)navInner.querySelectorAll('.sidebar-item')[map[id]]?.classList.add('active');
   }
   if(id==='s-patients')renderTutors();
@@ -2306,10 +2283,9 @@ function go(id){
   if(id==='s-newvisit')setTimeout(()=>{setRpPetMode(true);},50);
   if(id==='s-survey1'||id==='s-survey2'||id==='s-visitdetail')setTimeout(()=>{setRpPetMode(true);},50);
   if(id==='s-survey2')renderSymptoms();
-  if(id==='s-stats'){statsView={level:'organs',organ:null,diag:null,tab:statsView.tab||'personal',species:statsView.species||''};renderStats();}
   if(id==='s-calendar'){renderCalendar();setTimeout(renderRpCalendar,50);}
   if(id==='s-home')setTimeout(renderRightPanel,50);
-  if(['s-home','s-patients','s-reminders','s-calendar','s-stats','s-agenda','s-custom-vaccs'].includes(id))setRpPetMode(false);
+  if(['s-home','s-patients','s-reminders','s-calendar','s-agenda','s-custom-vaccs'].includes(id))setRpPetMode(false);
   if(id==='s-agenda')renderAgenda();
   if(id==='s-custom-vaccs')renderCustomVaccsScreen();
 }
@@ -3564,298 +3540,6 @@ function renderCalEvents(){
 }
 
 // ══════════════════════════════════════════════════
-//  STATS
-// ══════════════════════════════════════════════════
-function setStatsTab(tab){
-  statsView.tab=tab;statsView.level='organs';statsView.organ=null;statsView.diag=null;
-  document.getElementById('tab-personal').classList.toggle('active',tab==='personal');
-  document.getElementById('tab-global').classList.toggle('active',tab==='global');
-  document.getElementById('stats-species-bar').style.display=tab==='personal'?'flex':'none';
-  renderStats();
-}
-function setStatSpecies(sp){
-  statsView.species=sp;statsView.level='organs';statsView.organ=null;statsView.diag=null;
-  document.querySelectorAll('.spc-btn').forEach(b=>b.classList.toggle('active',b.textContent.includes(sp||'Todos')));
-  renderStats();
-}
-function renderStats(){
-  const el=document.getElementById('stats-body');
-  document.getElementById('stats-species-bar').style.display=statsView.tab==='personal'?'flex':'none';
-  if(statsView.tab==='global'){renderStatsGlobal(el);return;}
-  // filter visits by species
-  const pets=getPets();
-  const speciesFilter=statsView.species;
-  const filteredPetIds=speciesFilter
-    ?new Set(pets.filter(p=>normalizeSpecies(p.species)===speciesFilter).map(p=>p.id))
-    :null;
-  const visits=getVisits().filter(v=>v.organs&&v.organs.length&&(!filteredPetIds||filteredPetIds.has(v.petId)));
-  if(!visits.length){el.innerHTML=`<div class="empty-state"><span class="emoji">📊</span>Sin datos suficientes.<br>Completá la encuesta de cierre en las visitas.</div>`;return;}
-  if(statsView.level==='organs')renderStatsOrgans(visits,el);
-  else if(statsView.level==='diags')renderStatsDiags(visits,el);
-  else renderStatsSymptoms(visits,el);
-}
-function renderStatsOrgans(visits,el){
-  const pets=getPets();
-  const counts={};visits.forEach(v=>(v.organs||[]).forEach(o=>{counts[o]=(counts[o]||0)+1;}));
-  const total=Object.values(counts).reduce((a,b)=>a+b,0);
-  const items=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  const filteredPetIds=statsView.species?new Set(pets.filter(p=>normalizeSpecies(p.species)===statsView.species).map(p=>p.id)):null;
-  const allVisits=getVisits().filter(v=>!filteredPetIds||filteredPetIds.has(v.petId));
-  const presuntivos=allVisits.filter(v=>v.diagPresuntivo&&!v.diagDefinitivo).length;
-  const confirmados=allVisits.filter(v=>v.diagDefinitivo||(v.diagPresuntivo&&v.confStatus==='Sí')).length;
-  const byLab=allVisits.filter(v=>v.confMethod==='Test / Lab'||v.confMethod==='Imagen').length;
-  const byClin=allVisits.filter(v=>v.confMethod==='Clínica').length;
-  const spCounts={Canino:0,Felino:0,Otro:0};
-  visits.forEach(v=>{const p=pets.find(x=>x.id===v.petId);const sp=normalizeSpecies(p?.species);if(sp==='Canino')spCounts.Canino++;else if(sp==='Felino')spCounts.Felino++;else spCounts.Otro++;});
-  el.innerHTML=`
-    <div class="breadcrumb">Todos los sistemas</div>
-    <div class="stats-card">
-      <div class="stats-title">Sistemas afectados — ${total} visitas con encuesta</div>
-      <canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px;cursor:pointer"></canvas>
-      <div class="pie-legend" id="pie-legend"></div>
-    </div>
-    <div class="stats-card">
-      <div class="stats-title">Diagnósticos</div>
-      <div class="stats-meta">
-        <div class="stats-meta-item"><div class="stats-meta-val">${presuntivos}</div><div class="stats-meta-lbl">Presuntivos</div></div>
-        <div class="stats-meta-item"><div class="stats-meta-val">${confirmados}</div><div class="stats-meta-lbl">Confirmados</div></div>
-        <div class="stats-meta-item"><div class="stats-meta-val">${byLab}</div><div class="stats-meta-lbl">Lab / Imagen</div></div>
-        <div class="stats-meta-item"><div class="stats-meta-val">${byClin}</div><div class="stats-meta-lbl">Clínica</div></div>
-      </div>
-    </div>
-    ${!statsView.species?`<div class="stats-card">
-      <div class="stats-title">Por especie</div>
-      <div class="stats-meta">
-        <div class="stats-meta-item"><div class="stats-meta-val">${spCounts.Canino}</div><div class="stats-meta-lbl">🐕 Canino</div></div>
-        <div class="stats-meta-item"><div class="stats-meta-val">${spCounts.Felino}</div><div class="stats-meta-lbl">🐈 Felino</div></div>
-        <div class="stats-meta-item"><div class="stats-meta-val">${spCounts.Otro}</div><div class="stats-meta-lbl">🐾 Otro</div></div>
-      </div>
-    </div>`:''}`;
-  drawPie('pie-canvas','pie-legend',items,total,label=>{statsView={...statsView,level:'diags',organ:label};renderStats();});
-}
-function renderStatsDiags(visits,el){
-  const organ=statsView.organ;
-  const filtered=visits.filter(v=>(v.organs||[]).includes(organ));
-  const counts={};
-  filtered.forEach(v=>{
-    const d=v.diagDefinitivo||v.diagPresuntivo||'Sin diagnóstico';
-    counts[d]=(counts[d]||0)+1;
-  });
-  const total=filtered.length;
-  const items=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  const diagList=items.map(([d,c])=>{
-    const isDefinitive=filtered.some(v=>(v.diagDefinitivo===d)||(v.diagPresuntivo===d&&(v.confStatus==='Sí'||v.confMethod)));
-    const badge=d==='Sin diagnóstico'?'🔍':isDefinitive?'✅':'❓';
-    return`<div class="diag-row" onclick="statsView={...statsView,level:'symptoms',diag:'${d.replace(/'/g,"\\'")}',organ:'${organ.replace(/'/g,"\\'")}' };renderStats()" style="cursor:pointer"><span class="diag-badge">${badge}</span><span class="diag-name">${d}</span><span class="diag-count">${c} caso${c>1?'s':''} · ${Math.round(c/total*100)}%</span></div>`;
-  }).join('');
-  el.innerHTML=`
-    <div class="breadcrumb"><span onclick="statsView={...statsView,level:'organs'};renderStats()" style="cursor:pointer">Sistemas</span> › <b>${organ}</b></div>
-    <div class="stats-card">
-      <div class="stats-title">Diagnósticos en ${organ} — ${total} visitas</div>
-      <canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px;cursor:pointer"></canvas>
-      <div class="pie-legend" id="pie-legend"></div>
-    </div>
-    <div class="stats-card">
-      <div class="stats-title">Listado de diagnósticos</div>
-      <div style="font-size:10px;color:var(--text3);margin-bottom:8px;font-weight:600">✅ Confirmado · ❓ Presuntivo · 🔍 Sin diagnóstico · Tocá para ver síntomas</div>
-      <div class="diag-list">${diagList}</div>
-    </div>`;
-  drawPie('pie-canvas','pie-legend',items,total,label=>{statsView={...statsView,level:'symptoms',diag:label==='Sin diagnóstico'?null:label};renderStats();});
-}
-function renderStatsSymptoms(visits,el){
-  const {organ,diag}=statsView;
-  // Match same logic as renderStatsDiags: use diagDefinitivo first, then diagPresuntivo
-  const filtered=visits.filter(v=>{
-    if(!(v.organs||[]).includes(organ))return false;
-    const d=v.diagDefinitivo||v.diagPresuntivo||'Sin diagnóstico';
-    return diag?d===diag:!v.diagDefinitivo&&!v.diagPresuntivo;
-  });
-  const syms={};
-  filtered.forEach(v=>(v.symptoms||[]).forEach(s=>{if(s)syms[s]=(syms[s]||0)+1;}));
-  const items=Object.entries(syms).sort((a,b)=>b[1]-a[1]);
-  const total=filtered.length;
-  el.innerHTML=`
-    <div class="breadcrumb"><span onclick="statsView={...statsView,level:'organs'};renderStats()" style="cursor:pointer">Sistemas</span> › <span onclick="statsView={...statsView,level:'diags'};renderStats()" style="cursor:pointer">${organ}</span> › <b>${diag||'Sin diagnóstico'}</b></div>
-    <div class="stats-card">
-      <div class="stats-title">Síntomas — ${diag||'Sin diagnóstico'} (${total} visita${total!==1?'s':''})</div>
-      ${items.length
-        ?`<canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px"></canvas><div class="pie-legend" id="pie-legend"></div>`
-        :`<div style="font-size:12px;color:var(--text3);font-weight:600;padding:8px 0">Sin síntomas registrados en estas visitas.</div>`}
-    </div>`;
-  if(items.length)drawPie('pie-canvas','pie-legend',items,total,()=>{});
-}
-async function renderStatsGlobal(el){
-  el.innerHTML=`<div class="global-empty">⏳ Cargando datos globales...</div>`;
-  try{
-    const r=await fetch(`${SUPABASE_URL}/rest/v1/stats_global`,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
-    if(!r.ok)throw new Error('fetch failed');
-    const rows=await r.json();
-    if(!rows.length){el.innerHTML=`<div class="global-empty">📊 Aún no hay suficientes datos globales.<br><br>A medida que más veterinarios usen VetNode, los datos irán apareciendo acá.</div>`;return;}
-    const gv=window._gStatsView||{level:'organs'};
-    const totVisits=rows.reduce((a,r)=>a+(r.total_visits||0),0);
-    const users=rows.length;
-    const sp={Canino:0,Felino:0,Otro:0};
-    rows.forEach(r=>{const s=r.species_counts||{};sp.Canino+=(s.Canino||0);sp.Felino+=(s.Felino||0);sp.Otro+=(s.Otro||0);});
-    const dm={presuntivos:0,confirmados:0,byLab:0,byClin:0};
-    rows.forEach(r=>{const d=r.diags_meta||{};dm.presuntivos+=(d.presuntivos||0);dm.confirmados+=(d.confirmados||0);dm.byLab+=(d.byLab||0);dm.byClin+=(d.byClin||0);});
-    const organMap={};
-    rows.forEach(r=>(r.top_organs||[]).forEach(o=>{organMap[o.name]=(organMap[o.name]||0)+o.count;}));
-    const topOrgans=Object.entries(organMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
-    const orgTotal=topOrgans.reduce((a,x)=>a+x[1],0);
-    const countryMap={};rows.forEach(r=>{if(r.country){const c=r.country.charAt(0).toUpperCase()+r.country.slice(1);countryMap[c]=(countryMap[c]||0)+1;}});
-    const topCountries=Object.entries(countryMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    if(gv.level==='organs'){
-      el.innerHTML=`
-        <div class="breadcrumb">Todos los sistemas — ${users} clínica${users>1?'s':''}</div>
-        <div class="stats-card">
-          <div class="stats-title">Sistemas afectados — ${totVisits} visitas globales</div>
-          <canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px;cursor:pointer"></canvas>
-          <div class="pie-legend" id="pie-legend"></div>
-        </div>
-        <div class="stats-card">
-          <div class="stats-title">Diagnósticos</div>
-          <div class="stats-meta">
-            <div class="stats-meta-item"><div class="stats-meta-val">${dm.presuntivos}</div><div class="stats-meta-lbl">Presuntivos</div></div>
-            <div class="stats-meta-item"><div class="stats-meta-val">${dm.confirmados}</div><div class="stats-meta-lbl">Confirmados</div></div>
-            <div class="stats-meta-item"><div class="stats-meta-val">${dm.byLab}</div><div class="stats-meta-lbl">Lab / Imagen</div></div>
-            <div class="stats-meta-item"><div class="stats-meta-val">${dm.byClin}</div><div class="stats-meta-lbl">Clínica</div></div>
-          </div>
-        </div>
-        <div class="stats-card">
-          <div class="stats-title">Por especie</div>
-          <div class="stats-meta">
-            <div class="stats-meta-item"><div class="stats-meta-val">${sp.Canino}</div><div class="stats-meta-lbl">🐕 Canino</div></div>
-            <div class="stats-meta-item"><div class="stats-meta-val">${sp.Felino}</div><div class="stats-meta-lbl">🐈 Felino</div></div>
-            <div class="stats-meta-item"><div class="stats-meta-val">${sp.Otro}</div><div class="stats-meta-lbl">🐾 Otro</div></div>
-          </div>
-        </div>
-        ${topCountries.length?`<div class="stats-card">
-          <div class="stats-title">Por país</div>
-          <div class="diag-list">${topCountries.map(([c,n])=>`<div class="diag-row"><span class="diag-badge">🌎</span><span class="diag-name">${c}</span><span class="diag-count">${n} clínica${n>1?'s':''}</span></div>`).join('')}</div>
-        </div>`:''}`;
-      if(topOrgans.length)drawPie('pie-canvas','pie-legend',topOrgans,orgTotal,label=>{window._gStatsView={level:'diags',organ:label};renderStatsGlobal(el);});
-    } else if(gv.level==='diags'){
-      const diagAgg={};
-      rows.forEach(r=>{const ob=(r.organs_by_diag||[]).find(x=>x.organ===gv.organ);if(ob)(ob.diags||[]).forEach(d=>{if(!diagAgg[d.name])diagAgg[d.name]={count:0,isDefinitive:false};diagAgg[d.name].count+=d.count;if(d.isDefinitive)diagAgg[d.name].isDefinitive=true;});});
-      const diagItems=Object.entries(diagAgg).sort((a,b)=>b[1].count-a[1].count);
-      const diagTotal=diagItems.reduce((a,x)=>a+x[1].count,0);
-      const diagList=diagItems.map(([name,v])=>{
-        const badge=name==='Sin diagnóstico'?'🔍':v.isDefinitive?'✅':'❓';
-        const safeOrgan=gv.organ.replace(/'/g,"\'");const safeDiag=name.replace(/'/g,"\'");
-        return`<div class="diag-row" onclick="window._gStatsView={level:'symptoms',organ:'${safeOrgan}',diag:'${safeDiag}'};renderStatsGlobal(document.getElementById('stats-body'))" style="cursor:pointer"><span class="diag-badge">${badge}</span><span class="diag-name">${name}</span><span class="diag-count">${v.count} caso${v.count>1?'s':''} · ${diagTotal?Math.round(v.count/diagTotal*100):0}%</span></div>`;
-      }).join('');
-      el.innerHTML=`
-        <div class="breadcrumb"><span onclick="window._gStatsView={level:'organs'};renderStatsGlobal(document.getElementById('stats-body'))" style="cursor:pointer">Sistemas</span> › <b>${gv.organ}</b></div>
-        <div class="stats-card">
-          <div class="stats-title">Diagnósticos en ${gv.organ}</div>
-          <canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px;cursor:pointer"></canvas>
-          <div class="pie-legend" id="pie-legend"></div>
-        </div>
-        <div class="stats-card">
-          <div class="stats-title">Listado de diagnósticos</div>
-          <div style="font-size:10px;color:var(--text3);margin-bottom:8px;font-weight:600">✅ Confirmado · ❓ Presuntivo · 🔍 Sin diagnóstico · Tocá para ver síntomas</div>
-          <div class="diag-list">${diagList}</div>
-        </div>`;
-      if(diagItems.length)drawPie('pie-canvas','pie-legend',diagItems.map(([n,v])=>[n,v.count]),diagTotal,label=>{window._gStatsView={level:'symptoms',organ:gv.organ,diag:label};renderStatsGlobal(el);});
-    } else if(gv.level==='symptoms'){
-      const symAgg={};
-      rows.forEach(r=>{const ob=(r.organs_by_diag||[]).find(x=>x.organ===gv.organ);if(ob){const d=(ob.diags||[]).find(x=>x.name===gv.diag);if(d)(d.symptoms||[]).forEach(s=>{symAgg[s.name]=(symAgg[s.name]||0)+s.count;});}});
-      const symItems=Object.entries(symAgg).sort((a,b)=>b[1]-a[1]);
-      const symTotal=symItems.reduce((a,x)=>a+x[1],0);
-      const safeOrgan=gv.organ.replace(/'/g,"\'");
-      el.innerHTML=`
-        <div class="breadcrumb"><span onclick="window._gStatsView={level:'organs'};renderStatsGlobal(document.getElementById('stats-body'))" style="cursor:pointer">Sistemas</span> › <span onclick="window._gStatsView={level:'diags',organ:'${safeOrgan}'};renderStatsGlobal(document.getElementById('stats-body'))" style="cursor:pointer">${gv.organ}</span> › <b>${gv.diag}</b></div>
-        <div class="stats-card">
-          <div class="stats-title">Síntomas — ${gv.diag} (${symTotal} caso${symTotal!==1?'s':''})</div>
-          ${symItems.length?`<canvas id="pie-canvas" width="200" height="200" style="display:block;margin:0 auto 8px"></canvas><div class="pie-legend" id="pie-legend"></div>`:`<div style="font-size:12px;color:var(--text3);font-weight:600;padding:8px 0">Sin síntomas registrados.</div>`}
-        </div>`;
-      if(symItems.length)drawPie('pie-canvas','pie-legend',symItems,symTotal,()=>{});
-    }
-  }catch(e){console.error(e);el.innerHTML=`<div class="global-empty">Error al cargar datos globales.</div>`;}
-}
-async function pushStatsGlobal(){
-  const uid=getUserId();if(!uid)return;
-  const session=getSession();
-  const meta=session?.user?.user_metadata||{};
-  const visits=getVisits();const pets=getPets();
-  const sp={Canino:0,Felino:0,Otro:0};
-  pets.forEach(p=>{const ns=normalizeSpecies(p.species);if(ns==='Canino')sp.Canino++;else if(ns==='Felino')sp.Felino++;else sp.Otro++;});
-  // top organs
-  const organMap={};visits.forEach(v=>(v.organs||[]).forEach(o=>{organMap[o]=(organMap[o]||0)+1;}));
-  const topOrgans=Object.entries(organMap).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,count])=>({name,count}));
-  // top diags
-  const diagMap={};visits.forEach(v=>{if(v.diagPresuntivo)diagMap[v.diagPresuntivo]=(diagMap[v.diagPresuntivo]||0)+1;});
-  const topDiags=Object.entries(diagMap).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,count])=>({name,count}));
-  // diags meta (presuntivos, confirmados, lab, clinica)
-  const allWithDiag=visits.filter(v=>v.diagPresuntivo||v.diagDefinitivo);
-  const diagsMeta={
-    presuntivos:allWithDiag.filter(v=>v.diagPresuntivo&&!v.diagDefinitivo).length,
-    confirmados:allWithDiag.filter(v=>v.diagDefinitivo||(v.diagPresuntivo&&v.confStatus==='Sí')).length,
-    byLab:allWithDiag.filter(v=>v.confMethod==='Test / Lab'||v.confMethod==='Imagen').length,
-    byClin:allWithDiag.filter(v=>v.confMethod==='Clínica').length
-  };
-  // organs_by_diag: for each organ, list of {name, count, isDefinitive, symptoms[]}
-  const organsByDiag={};
-  visits.forEach(v=>{
-    (v.organs||[]).forEach(organ=>{
-      if(!organsByDiag[organ])organsByDiag[organ]={};
-      const d=v.diagDefinitivo||v.diagPresuntivo||'Sin diagnóstico';
-      if(!organsByDiag[organ][d])organsByDiag[organ][d]={count:0,isDefinitive:false,symptoms:{}};
-      organsByDiag[organ][d].count++;
-      if(v.diagDefinitivo||(v.diagPresuntivo&&v.confStatus==='Sí'))organsByDiag[organ][d].isDefinitive=true;
-      (v.symptoms||[]).forEach(s=>{organsByDiag[organ][d].symptoms[s]=(organsByDiag[organ][d].symptoms[s]||0)+1;});
-    });
-  });
-  const organsByDiagArr=Object.entries(organsByDiag).map(([organ,diags])=>({
-    organ,
-    diags:Object.entries(diags).sort((a,b)=>b[1].count-a[1].count).slice(0,8).map(([name,v])=>({
-      name,count:v.count,isDefinitive:v.isDefinitive,
-      symptoms:Object.entries(v.symptoms).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,count])=>({name,count}))
-    }))
-  }));
-  const payload={
-    user_id:uid,
-    country:(meta.country||'').toLowerCase().trim(),
-    state:(meta.state||'').toLowerCase().trim(),
-    city:(meta.city||'').toLowerCase().trim(),
-    total_tutors:getTutors().length,
-    total_pets:pets.length,
-    total_visits:visits.length,
-    species_counts:sp,
-    top_organs:topOrgans,
-    top_diags:topDiags,
-    diags_meta:diagsMeta,
-    organs_by_diag:organsByDiagArr,
-    updated_at:new Date().toISOString()
-  };
-  await sbUpsert('stats_global',payload);
-}
-function drawPie(canvasId,legendId,items,total,onClick){
-  const canvas=document.getElementById(canvasId);if(!canvas)return;
-  const ctx=canvas.getContext('2d');const cx=100,cy=100,r=85;
-  ctx.clearRect(0,0,200,200);
-  let angle=-Math.PI/2;
-  const slices=items.map(([label,count],i)=>{
-    const slice=count/total*Math.PI*2;const start=angle,end=angle+slice;angle=end;
-    return{label,count,start,end,color:PIE_COLORS[i%PIE_COLORS.length]};
-  });
-  slices.forEach(s=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,s.start,s.end);ctx.closePath();ctx.fillStyle=s.color;ctx.fill();ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#0d1b2a';ctx.lineWidth=2;ctx.stroke();});
-  document.getElementById(legendId).innerHTML=slices.map(s=>`<div class="pie-legend-item" onclick="(${onClick.toString()})('${s.label.replace(/'/g,"\\'")}')"><div class="pie-dot" style="background:${s.color}"></div><span class="pie-legend-label">${s.label}</span><span class="pie-legend-pct">${Math.round(s.count/total*100)}%</span></div>`).join('');
-  canvas.onclick=function(e){
-    const rect=canvas.getBoundingClientRect();
-    const scaleX=200/rect.width,scaleY=200/rect.height;
-    const mx=(e.clientX-rect.left)*scaleX-cx,my=(e.clientY-rect.top)*scaleY-cy;
-    let a=Math.atan2(my,mx);
-    slices.forEach(s=>{
-      let ns=s.start,ne=s.end;
-      while(ns<-Math.PI)ns+=Math.PI*2;while(ne<-Math.PI)ne+=Math.PI*2;
-      if(ne<ns)ne+=Math.PI*2;let ta=a;if(ta<ns)ta+=Math.PI*2;
-      if(ta>=ns&&ta<=ne)onClick(s.label);
-    });
-  };
-}
-
-// ══════════════════════════════════════════════════
 //  AGE CALC
 // ══════════════════════════════════════════════════
 function calcAge(){const s=calcAgeStr(v('p-dob'));if(s)document.getElementById('p-age').value=s;}
@@ -3878,6 +3562,10 @@ function calcAgeStr(dob){
 //  HELPERS
 // ══════════════════════════════════════════════════
 const v=id=>document.getElementById(id)?.value.trim()||'';
+// Todo texto cargado por un usuario pasa por escHtml() antes de ir a innerHTML
+function escHtml(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 function petEmoji(s){s=(s||'').toLowerCase();if(s.includes('can')||s.includes('perro'))return'🐕';if(s.includes('fel')||s.includes('gato'))return'🐈';if(s.includes('ave')||s.includes('bird')||s.includes('loro'))return'🦜';if(s.includes('conejo'))return'🐇';if(s.includes('hamster'))return'🐹';return'🐾';}
 function petClass(s){s=(s||'').toLowerCase();if(s.includes('can')||s.includes('perro'))return'dog';if(s.includes('fel')||s.includes('gato'))return'cat';if(s.includes('ave')||s.includes('bird'))return'bird';return'other';}
 function timeAgo(ts){const d=Math.floor((Date.now()-ts)/864e5);if(d===0)return'hoy';if(d===1)return'ayer';if(d<7)return`${d} días`;if(d<30)return`${Math.floor(d/7)} sem.`;if(d<365)return`${Math.floor(d/30)} mes`;return`${Math.floor(d/365)} año`;}
