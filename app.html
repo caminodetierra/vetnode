@@ -585,7 +585,6 @@ body.light .screen-header{background:rgba(255,255,255,0.82);}
 .photo-btns{display:flex;flex-wrap:wrap;gap:7px;flex:1;}
 .photo-btn{background:var(--blue-dim);border:1px solid var(--blue-border);border-radius:var(--radius-sm);color:var(--blue);font-family:var(--font);font-size:max(11px,calc(13px*var(--fs)));font-weight:700;padding:9px 12px;cursor:pointer;}
 .photo-btn-del{background:none;border-color:var(--red-border);color:var(--red);}
-@media(hover:hover) and (pointer:fine){.photo-btn-cam{display:none;}} /* en PC no hay cámara trasera: se elige un archivo */
 .pp-view{display:flex;align-items:center;justify-content:center;min-height:180px;margin:10px 0 14px;}
 .pp-view img{max-width:100%;max-height:55vh;border-radius:6px;display:block;}
 .pp-empty{font-size:72px;color:var(--text3);text-align:center;}
@@ -955,7 +954,11 @@ body.light .mic-fab svg{stroke:var(--purple);}
 .fi{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-size:calc(16px*var(--fs));font-family:var(--font);outline:none;}
 .fi:focus{border-color:var(--blue);}
 .fi::placeholder{color:var(--text3);}
-.fi.auto{color:var(--blue);opacity:.8;}
+.age-box{display:flex;gap:6px;}
+.age-box .fi{min-width:0;padding-left:10px;padding-right:6px;}
+.age-box #p-age{flex:1;}
+.age-box #p-age-unit{flex:0 0 58%;}
+.age-hint{font-size:max(11px,calc(12px*var(--fs)));color:var(--text3);margin:-6px 0 12px;}
 .fi-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px;}
 .fi-select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-size:calc(16px*var(--fs));font-family:var(--font);outline:none;appearance:none;}
 
@@ -1127,6 +1130,8 @@ body.light .mic-fab svg{stroke:var(--purple);}
   .hdr-title{font-size:15px;}
   .btn-lbl{font-size:14px;}
 }
+.fi-select{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f93a8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:13px;}
+.age-box .fi-select{padding-right:24px;}
 </style>
 </head>
 <body>
@@ -1829,8 +1834,7 @@ body.light .mic-fab svg{stroke:var(--purple);}
         <div class="pet-photo-row">
           <div class="pet-ico pet-photo-lg" id="p-photo"></div>
           <div class="photo-btns">
-            <button class="photo-btn photo-btn-cam" onclick="pickPetPhoto('form',true)">📷 Sacar foto</button>
-            <button class="photo-btn" onclick="pickPetPhoto('form',false)">🖼️ Elegir imagen</button>
+            <button class="photo-btn" onclick="pickPetPhoto('form')">🖼️ Elegir foto</button>
             <button class="photo-btn photo-btn-del" id="p-photo-del" onclick="removePetPhoto('form')">Quitar</button>
           </div>
         </div>
@@ -1854,8 +1858,14 @@ body.light .mic-fab svg{stroke:var(--purple);}
         </div>
         <div class="fi-row" style="margin-top:8px">
           <div class="fg" style="margin:0"><label>Fecha de nac.</label><input class="fi" id="p-dob" placeholder="12/03/2021" oninput="calcAge()"></div>
-          <div class="fg" style="margin:0"><label>Edad</label><input class="fi auto" id="p-age" placeholder="se calcula" oninput="calcDob()"></div>
+          <div class="fg" style="margin:0"><label>Edad</label>
+            <div class="age-box">
+              <input class="fi" id="p-age" inputmode="decimal" placeholder="5" oninput="calcDob()" aria-label="Edad">
+              <select class="fi fi-select" id="p-age-unit" onchange="calcDob()" aria-label="Años o meses"><option value="a">años</option><option value="m">meses</option></select>
+            </div>
+          </div>
         </div>
+        <div class="age-hint">¿No saben la fecha? Poné la edad aproximada y se calcula sola.</div>
         <div class="fg" style="margin-top:8px"><label>N° de chip</label><input class="fi" id="p-chip" placeholder="941000012345678"></div>
         <button class="save-btn" id="m-pet-save" onclick="savePet()">Guardar mascota</button>
         <button class="del-btn" id="m-pet-del" style="display:none" onclick="deletePet()">Eliminar mascota</button>
@@ -1869,13 +1879,11 @@ body.light .mic-fab svg{stroke:var(--purple);}
         <div class="modal-title" id="pp-title"></div>
         <div class="pp-view" id="pp-view"></div>
         <div class="photo-btns" style="justify-content:center">
-            <button class="photo-btn photo-btn-cam" onclick="pickPetPhoto('pet',true)">📷 Sacar foto</button>
-            <button class="photo-btn" onclick="pickPetPhoto('pet',false)">🖼️ Elegir imagen</button>
+            <button class="photo-btn" onclick="pickPetPhoto('pet')">🖼️ Elegir foto</button>
             <button class="photo-btn photo-btn-del" id="pp-del" onclick="removePetPhoto('pet')">Quitar</button>
         </div>
       </div>
     </div>
-    <input type="file" id="pet-photo-cam" accept="image/*" capture="environment" style="display:none" onchange="onPetPhotoPicked(this)">
     <input type="file" id="pet-photo-gal" accept="image/*" style="display:none" onchange="onPetPhotoPicked(this)">
 
     <!-- VACCINES -->
@@ -3165,6 +3173,7 @@ function openNewPet(){
   document.getElementById('m-pet-del').style.display='none';
   ['p-name','p-breed','p-dob','p-age','p-chip','p-species-other'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('p-species').value='';
+  document.getElementById('p-age-unit').value='a';_dobFromAge=false;
   document.getElementById('p-species-other-wrap').style.display='none';
   document.getElementById('toggle-cast').classList.remove('on');
   document.getElementById('toggle-sex').classList.remove('on');
@@ -3190,7 +3199,7 @@ function openEditPetById(id){
   else{otherWrap.style.display='none';otherInput.value='';}
   document.getElementById('p-breed').value=p.breed||'';
   document.getElementById('p-dob').value=p.dob||'';
-  document.getElementById('p-age').value=calcAgeStr(p.dob)||'';
+  document.getElementById('p-age-unit').value='a';calcAge();
   document.getElementById('p-chip').value=p.chip||'';
   document.getElementById('toggle-cast').classList.toggle('on',!!p.castrated);
   document.getElementById('toggle-sex').classList.toggle('on',p.sex==='Hembra');
@@ -4418,13 +4427,31 @@ function drawDonut(canvasId,legendId,items){
 // ══════════════════════════════════════════════════
 //  AGE CALC
 // ══════════════════════════════════════════════════
-function calcAge(){const s=calcAgeStr(v('p-dob'));if(s)document.getElementById('p-age').value=s;}
-function calcDob(){
-  const a=v('p-age');const m=a.match(/(\d+)\s*(año|mes)/i);if(!m)return;
-  const n=parseInt(m[1]);const u=m[2].toLowerCase();const now=new Date();
-  if(u.startsWith('año'))now.setFullYear(now.getFullYear()-n);
-  else now.setMonth(now.getMonth()-n);
-  document.getElementById('p-dob').value=`${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+// Formulario de mascota: fecha y edad se completan una a la otra
+let _dobFromAge=false; // la fecha se calculó desde una edad estimada
+function calcAge(){ // fecha → edad
+  _dobFromAge=false;
+  const el=document.getElementById('p-age'),unit=document.getElementById('p-age-unit');
+  const m=v('p-dob').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const now=new Date();const d=m&&new Date(+m[3],m[2]-1,+m[1]);
+  if(!d||d.getMonth()!==m[2]-1||d>now){el.value='';return;} // incompleta, inexistente o futura
+  let months=(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();
+  if(now.getDate()<d.getDate())months--;
+  months=Math.max(0,months);
+  unit.value=months<12?'m':'a';
+  el.value=months<12?months:Math.floor(months/12);
+}
+function calcDob(){ // edad → fecha
+  const raw=v('p-age');const dob=document.getElementById('p-dob'),unit=document.getElementById('p-age-unit');
+  if(/mes/i.test(raw))unit.value='m';else if(/a[ñn]o/i.test(raw))unit.value='a'; // si escriben "5 meses"
+  const n=parseFloat(raw.replace(',','.'));
+  const months=Math.round(n*(unit.value==='m'?1:12));
+  if(!(months>0)||months>1800){if(_dobFromAge){dob.value='';_dobFromAge=false;}return;}
+  const now=new Date();const d=new Date(now.getFullYear(),now.getMonth()-months,1);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(now.getDate(),last)); // p. ej. 31 de marzo menos 1 mes → 28 de febrero
+  dob.value=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  _dobFromAge=true;
 }
 function calcAgeStr(dob){
   if(!dob)return'';const p=dob.split('/');if(p.length!==3)return'';
@@ -4578,7 +4605,8 @@ async function flushPhotos(){
 // Elegir foto. target: 'form' (se aplica al guardar la mascota) o 'pet' (se aplica en el momento)
 let _photoTarget='pet';
 let _photoDraft; // undefined = sin cambios · null = quitar · objeto = foto nueva
-function pickPetPhoto(target,camera){_photoTarget=target;document.getElementById(camera?'pet-photo-cam':'pet-photo-gal').click();}
+// Sin botón de cámara a propósito: en varios Android abrirla desde el navegador da "memoria insuficiente"
+function pickPetPhoto(target){_photoTarget=target;document.getElementById('pet-photo-gal').click();}
 async function onPetPhotoPicked(input){
   const file=input.files[0];input.value='';if(!file)return;
   const petId=S.petId;let photo;
