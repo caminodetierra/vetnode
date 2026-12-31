@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="robots" content="noindex">
 <title>VetNode</title>
 <link rel="icon" type="image/jpeg" href="/favicon.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1132,6 +1133,19 @@ body.light .mic-fab svg{stroke:var(--purple);}
 }
 .fi-select{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f93a8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:13px;}
 .age-box .fi-select{padding-right:24px;}
+.on-duty{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;margin-top:8px;}
+.od-switch{display:flex;align-items:center;gap:10px;background:none;border:none;padding:6px 0;cursor:pointer;font-family:var(--font);font-size:calc(14px*var(--fs));font-weight:700;color:var(--text2);text-align:left;}
+.od-switch:disabled{opacity:.5;}
+.on-duty.on .od-switch{color:var(--green);}
+.od-link{background:none;border:none;padding:6px 0;font-family:var(--font);font-size:max(11px,calc(13px*var(--fs)));font-weight:700;color:var(--blue);cursor:pointer;}
+.od-live{display:flex;gap:10px;margin:10px 0 13px;}
+.od-live button,.od-live a{flex:1;text-align:center;padding:10px;border-radius:var(--radius-sm);background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-family:var(--font);font-size:calc(14px*var(--fs));font-weight:700;text-decoration:none;cursor:pointer;}
+.od-notice{background:var(--blue-dim);border:1px solid var(--blue-border);border-radius:var(--radius-sm);padding:10px 12px;font-size:max(11px,calc(12px*var(--fs)));color:var(--text2);margin:8px 0 13px;line-height:1.5;}
+.od-preview{font-size:max(11px,calc(12px*var(--fs)));color:var(--text3);margin-bottom:10px;}
+.od-check{display:flex;align-items:center;gap:9px;font-size:calc(14px*var(--fs));color:var(--text2);margin-bottom:12px;cursor:pointer;}
+.od-check input{width:19px;height:19px;accent-color:var(--green);}
+.od-error{color:var(--red);font-size:max(11px,calc(12px*var(--fs)));font-weight:700;margin-bottom:8px;}
+.od-error:empty{display:none;}
 </style>
 </head>
 <body>
@@ -1224,6 +1238,7 @@ body.light .mic-fab svg{stroke:var(--purple);}
           </div>
           <input type="file" id="clinic-photo-input" accept="image/*" style="display:none" onchange="handleClinicPhoto(this)">
         </div>
+        <div class="on-duty" id="on-duty-card"></div>
       </div>
       <div class="home-body">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
@@ -1869,6 +1884,28 @@ body.light .mic-fab svg{stroke:var(--purple);}
         <div class="fg" style="margin-top:8px"><label>N° de chip</label><input class="fi" id="p-chip" placeholder="941000012345678"></div>
         <button class="save-btn" id="m-pet-save" onclick="savePet()">Guardar mascota</button>
         <button class="del-btn" id="m-pet-del" style="display:none" onclick="deletePet()">Eliminar mascota</button>
+      </div>
+    </div>
+
+    <!-- DE GUARDIA -->
+    <div class="modal-wrap" id="m-on-duty" onclick="closeIfOutside(event,'m-on-duty')">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Datos de guardia</div>
+        <div class="od-live" id="od-live"><button onclick="closeModal('m-on-duty');startOnDuty()">Renovar 4 h</button><a href="index.html#guardia" target="_blank" rel="noopener">Ver publicación</a></div>
+        <div class="od-notice">Mientras estés de guardia, estos datos son <b>públicos</b>: cualquiera los puede ver en vetnode.app.</div>
+        <div class="fg"><label>Nombre de la clínica</label><input class="fi" id="od-name" maxlength="120" placeholder="Veterinaria San Marcos"></div>
+        <div class="fi-row">
+          <div class="fg" style="margin:0"><label>País</label><select class="fi fi-select" id="od-country" onchange="onDutyCountryChange()"></select></div>
+          <div class="fg" style="margin:0"><label>Provincia / Estado</label><div id="od-state-wrap"></div></div>
+        </div>
+        <div class="fg"><label>Ciudad</label><input class="fi" id="od-city" maxlength="80" placeholder="Bahía Blanca"></div>
+        <div class="fg"><label>Dirección</label><input class="fi" id="od-address" maxlength="160" placeholder="Alsina 123"></div>
+        <div class="fg" style="margin-bottom:6px"><label>Teléfono de guardia</label><input class="fi" id="od-phone" type="tel" maxlength="30" placeholder="291 412-3456" oninput="onDutyPhonePreview()"></div>
+        <div class="od-preview" id="od-phone-preview"></div>
+        <label class="od-check"><input type="checkbox" id="od-whatsapp" onchange="onDutyPhonePreview()"> Es un celular con WhatsApp</label>
+        <div class="od-error" id="od-error" role="alert"></div>
+        <button class="save-btn green" id="od-save" onclick="saveOnDutyForm()">Confirmar y activar</button>
       </div>
     </div>
 
@@ -2718,7 +2755,7 @@ function go(id){
     const map={'s-patients':2,'s-reminders':3,'s-calendar':4,'s-stats':5};
     if(map[id]!==undefined)navInner.querySelectorAll('.sidebar-item')[map[id]]?.classList.add('active');
   }
-  if(id==='s-home')updateNotifBadge();
+  if(id==='s-home'){updateNotifBadge();renderOnDuty();}
   if(id==='s-patients')renderTutors();
   if(id==='s-reminders'){renderReminders();setTimeout(renderRpReminders,50);}
   if(id==='s-tutor')renderTutorProfile();
@@ -2823,6 +2860,181 @@ function handleClinicPhotoFrom(input,targetId){
     loadSettings();showToast('Foto guardada ✓');
   };
   r.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════════════
+//  DE GUARDIA
+// ══════════════════════════════════════════════════
+// Publica la clínica en vetnode.app#guardia por 4 horas. El tope lo pone la base (guardia.sql): si se olvidan
+// de apagarlo, deja de figurar solo. Va directo a Supabase, sin cola: lo que se ve acá tiene que ser lo publicado.
+const ON_DUTY_MS=4*60*60*1000;
+// d: código telefónico · s: provincias / estados
+const GEO={
+'Argentina':{d:'54',s:'Buenos Aires|Catamarca|Chaco|Chubut|Ciudad Autónoma de Buenos Aires|Córdoba|Corrientes|Entre Ríos|Formosa|Jujuy|La Pampa|La Rioja|Mendoza|Misiones|Neuquén|Río Negro|Salta|San Juan|San Luis|Santa Cruz|Santa Fe|Santiago del Estero|Tierra del Fuego|Tucumán'},
+'Bolivia':{d:'591',s:'Beni|Chuquisaca|Cochabamba|La Paz|Oruro|Pando|Potosí|Santa Cruz|Tarija'},
+'Brasil':{d:'55',s:'Acre|Alagoas|Amapá|Amazonas|Bahia|Ceará|Distrito Federal|Espírito Santo|Goiás|Maranhão|Mato Grosso|Mato Grosso do Sul|Minas Gerais|Pará|Paraíba|Paraná|Pernambuco|Piauí|Rio de Janeiro|Rio Grande do Norte|Rio Grande do Sul|Rondônia|Roraima|Santa Catarina|São Paulo|Sergipe|Tocantins'},
+'Chile':{d:'56',s:'Antofagasta|Araucanía|Arica y Parinacota|Atacama|Aysén|Biobío|Coquimbo|Los Lagos|Los Ríos|Magallanes|Maule|Metropolitana de Santiago|Ñuble|O\'Higgins|Tarapacá|Valparaíso'},
+'Colombia':{d:'57',s:'Amazonas|Antioquia|Arauca|Atlántico|Bogotá D.C.|Bolívar|Boyacá|Caldas|Caquetá|Casanare|Cauca|Cesar|Chocó|Córdoba|Cundinamarca|Guainía|Guaviare|Huila|La Guajira|Magdalena|Meta|Nariño|Norte de Santander|Putumayo|Quindío|Risaralda|San Andrés y Providencia|Santander|Sucre|Tolima|Valle del Cauca|Vaupés|Vichada'},
+'Costa Rica':{d:'506',s:'Alajuela|Cartago|Guanacaste|Heredia|Limón|Puntarenas|San José'},
+'Cuba':{d:'53',s:'Artemisa|Camagüey|Ciego de Ávila|Cienfuegos|Granma|Guantánamo|Holguín|Isla de la Juventud|La Habana|Las Tunas|Matanzas|Mayabeque|Pinar del Río|Sancti Spíritus|Santiago de Cuba|Villa Clara'},
+'Ecuador':{d:'593',s:'Azuay|Bolívar|Cañar|Carchi|Chimborazo|Cotopaxi|El Oro|Esmeraldas|Galápagos|Guayas|Imbabura|Loja|Los Ríos|Manabí|Morona Santiago|Napo|Orellana|Pastaza|Pichincha|Santa Elena|Santo Domingo de los Tsáchilas|Sucumbíos|Tungurahua|Zamora Chinchipe'},
+'El Salvador':{d:'503',s:'Ahuachapán|Cabañas|Chalatenango|Cuscatlán|La Libertad|La Paz|La Unión|Morazán|San Miguel|San Salvador|San Vicente|Santa Ana|Sonsonate|Usulután'},
+'España':{d:'34',s:'A Coruña|Álava|Albacete|Alicante|Almería|Asturias|Ávila|Badajoz|Barcelona|Bizkaia|Burgos|Cáceres|Cádiz|Cantabria|Castellón|Ceuta|Ciudad Real|Córdoba|Cuenca|Gipuzkoa|Girona|Granada|Guadalajara|Huelva|Huesca|Illes Balears|Jaén|La Rioja|Las Palmas|León|Lleida|Lugo|Madrid|Málaga|Melilla|Murcia|Navarra|Ourense|Palencia|Pontevedra|Salamanca|Santa Cruz de Tenerife|Segovia|Sevilla|Soria|Tarragona|Teruel|Toledo|Valencia|Valladolid|Zamora|Zaragoza'},
+'Guatemala':{d:'502',s:'Alta Verapaz|Baja Verapaz|Chimaltenango|Chiquimula|El Progreso|Escuintla|Guatemala|Huehuetenango|Izabal|Jalapa|Jutiapa|Petén|Quetzaltenango|Quiché|Retalhuleu|Sacatepéquez|San Marcos|Santa Rosa|Sololá|Suchitepéquez|Totonicapán|Zacapa'},
+'Honduras':{d:'504',s:'Atlántida|Choluteca|Colón|Comayagua|Copán|Cortés|El Paraíso|Francisco Morazán|Gracias a Dios|Intibucá|Islas de la Bahía|La Paz|Lempira|Ocotepeque|Olancho|Santa Bárbara|Valle|Yoro'},
+'México':{d:'52',s:'Aguascalientes|Baja California|Baja California Sur|Campeche|Chiapas|Chihuahua|Ciudad de México|Coahuila|Colima|Durango|Estado de México|Guanajuato|Guerrero|Hidalgo|Jalisco|Michoacán|Morelos|Nayarit|Nuevo León|Oaxaca|Puebla|Querétaro|Quintana Roo|San Luis Potosí|Sinaloa|Sonora|Tabasco|Tamaulipas|Tlaxcala|Veracruz|Yucatán|Zacatecas'},
+'Nicaragua':{d:'505',s:'Boaco|Carazo|Chinandega|Chontales|Costa Caribe Norte|Costa Caribe Sur|Estelí|Granada|Jinotega|León|Madriz|Managua|Masaya|Matagalpa|Nueva Segovia|Río San Juan|Rivas'},
+'Panamá':{d:'507',s:'Bocas del Toro|Chiriquí|Coclé|Colón|Darién|Emberá-Wounaan|Guna Yala|Herrera|Los Santos|Ngäbe-Buglé|Panamá|Panamá Oeste|Veraguas'},
+'Paraguay':{d:'595',s:'Alto Paraguay|Alto Paraná|Amambay|Asunción|Boquerón|Caaguazú|Caazapá|Canindeyú|Central|Concepción|Cordillera|Guairá|Itapúa|Misiones|Ñeembucú|Paraguarí|Presidente Hayes|San Pedro'},
+'Perú':{d:'51',s:'Amazonas|Áncash|Apurímac|Arequipa|Ayacucho|Cajamarca|Callao|Cusco|Huancavelica|Huánuco|Ica|Junín|La Libertad|Lambayeque|Lima|Loreto|Madre de Dios|Moquegua|Pasco|Piura|Puno|San Martín|Tacna|Tumbes|Ucayali'},
+'Puerto Rico':{d:'1',s:''},
+'República Dominicana':{d:'1',s:'Azua|Bahoruco|Barahona|Dajabón|Distrito Nacional|Duarte|El Seibo|Elías Piña|Espaillat|Hato Mayor|Hermanas Mirabal|Independencia|La Altagracia|La Romana|La Vega|María Trinidad Sánchez|Monseñor Nouel|Monte Cristi|Monte Plata|Pedernales|Peravia|Puerto Plata|Samaná|San Cristóbal|San José de Ocoa|San Juan|San Pedro de Macorís|Sánchez Ramírez|Santiago|Santiago Rodríguez|Santo Domingo|Valverde'},
+'Uruguay':{d:'598',s:'Artigas|Canelones|Cerro Largo|Colonia|Durazno|Flores|Florida|Lavalleja|Maldonado|Montevideo|Paysandú|Río Negro|Rivera|Rocha|Salto|San José|Soriano|Tacuarembó|Treinta y Tres'},
+'Venezuela':{d:'58',s:'Amazonas|Anzoátegui|Apure|Aragua|Barinas|Bolívar|Carabobo|Cojedes|Delta Amacuro|Distrito Capital|Falcón|Guárico|La Guaira|Lara|Mérida|Miranda|Monagas|Nueva Esparta|Portuguesa|Sucre|Táchira|Trujillo|Yaracuy|Zulia'}
+};
+const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+// Encuentra en la lista lo que el usuario había escrito a mano ("cordoba" → "Córdoba")
+const matchName=(list,txt)=>list.find(x=>plain(x)===plain(txt))||'';
+const geoStates=c=>(GEO[c]?.s||'').split('|').filter(Boolean);
+function tidyPlace(s){
+  s=s.replace(/\s+/g,' ').trim();
+  if(s!==s.toLowerCase()&&s!==s.toUpperCase())return s;
+  return s.toLowerCase().split(' ').map((w,i)=>i&&/^(de|del|la|las|los|el|y|do|da|dos)$/.test(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+// Teléfono en formato internacional, solo dígitos, o '' si no es válido
+function intlPhone(raw,country,isMobile){
+  const dial=GEO[country]?.d;if(!dial)return'';
+  raw=raw.trim();let n=raw.replace(/\D/g,'').replace(/^00/,'');
+  if(raw.startsWith('+')||(n.startsWith(dial)&&n.length>10)){
+    if(!n.startsWith(dial))return'';
+    n=n.slice(dial.length);
+  }
+  n=n.replace(/^0+/,'');
+  if(country==='Argentina'){ // celular: 9 + área + número; el 15 y el 0 no van
+    let mobile=isMobile;
+    if(n.length===11&&n[0]==='9'){n=n.slice(1);mobile=true;}
+    if(n.length===12){const k=[2,3,4].find(i=>n.slice(i,i+2)==='15');if(k){n=n.slice(0,k)+n.slice(k+2);mobile=true;}}
+    return n.length===10?dial+(mobile?'9':'')+n:'';
+  }
+  if(country==='México'&&n.length===11&&n[0]==='1')n=n.slice(1);
+  if(dial==='1'&&n.length!==10)return'';
+  return n.length>=7&&n.length<=11?dial+n:'';
+}
+
+const toOnDuty=r=>({name:r.name,phone:r.phone,whatsapp:!!r.whatsapp,address:r.address,country:r.country,state:r.state,city:r.city,until:r.active_until?new Date(r.active_until).getTime():0});
+const fromOnDuty=(d,uid)=>({user_id:uid,name:d.name,phone:d.phone,whatsapp:d.whatsapp,address:d.address,country:d.country,state:d.state,city:d.city,active_until:d.until?new Date(d.until).toISOString():null});
+// {ready:la tabla existe, data:datos confirmados o null}
+const getOnDuty=()=>CACHE.get('on_duty')||{ready:false,data:null};
+const onDutyLeft=()=>{const d=getOnDuty().data;return d?.until?Math.min(ON_DUTY_MS,Math.max(0,d.until-Date.now())):0;};
+let _onDutyBusy=false,_onDutyWasOn=false;
+
+async function loadOnDuty(){
+  const uid=getUserId();if(!uid||_onDutyBusy)return;
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/on_duty?user_id=eq.${uid}`,{headers:{...getAuthHeaders(),'Accept':'application/json'}});
+    if(r.ok){const rows=await r.json();if(!_onDutyBusy)CACHE.set('on_duty',{ready:true,data:rows[0]?toOnDuty(rows[0]):null});}
+    else if(r.status===404)CACHE.set('on_duty',{ready:false,data:null}); // falta correr guardia.sql
+  }catch(e){} // sin conexión: queda lo último conocido
+  renderOnDuty();
+}
+async function saveOnDuty(d){
+  if(_onDutyBusy)return false;
+  if(!navigator.onLine){showToast('Necesitás conexión para cambiar la guardia');return false;}
+  _onDutyBusy=true;renderOnDuty();
+  let ok=false;
+  try{
+    if(isTokenExpired())await refreshSession();
+    const rows=await sbUpsert('on_duty',fromOnDuty(d,getUserId()));
+    if(rows?.[0]){CACHE.set('on_duty',{ready:true,data:toOnDuty(rows[0])});ok=true;}
+  }catch(e){console.error('on_duty',e);showToast('No se pudo cambiar la guardia. Probá de nuevo.');}
+  _onDutyBusy=false;renderOnDuty();
+  return ok;
+}
+// La fecha lejana es a propósito: la base la recorta a 4 horas con su propio reloj
+const ON_DUTY_MAX=Date.UTC(2999,0,1);
+async function toggleOnDuty(){
+  if(!getOnDuty().ready){
+    if(!navigator.onLine){showToast('Necesitás conexión para cambiar la guardia');return;}
+    await loadOnDuty();
+    if(!getOnDuty().ready){showToastLong('La guardia no está disponible en este momento. Probá más tarde.');return;}
+  }
+  const {data}=getOnDuty();
+  if(!data){openOnDutyForm();return;} // primera vez: confirmar datos
+  if(onDutyLeft()){
+    _onDutyWasOn=false;
+    if(await saveOnDuty({...data,until:0}))showToast('Ya no figurás de guardia');
+    else _onDutyWasOn=true;
+  }else await startOnDuty();
+}
+async function startOnDuty(){
+  if(await saveOnDuty({...getOnDuty().data,until:ON_DUTY_MAX}))showToast('Estás de guardia por 4 horas ✓');
+}
+function renderOnDuty(){
+  const el=document.getElementById('on-duty-card');if(!el)return;
+  const {data}=getOnDuty();
+  const left=onDutyLeft(),on=left>0;
+  if(_onDutyWasOn&&!on&&!_onDutyBusy)showToastLong('Pasaron las 4 horas: ya no figurás de guardia. Si seguís, volvé a activarla.');
+  _onDutyWasOn=on;
+  const min=Math.ceil(left/60000),h=Math.floor(min/60),m=min%60;
+  const time=[h?h+' h':'',m?m+' min':''].filter(Boolean).join(' ');
+  el.classList.toggle('on',on);
+  el.innerHTML=`<button class="od-switch" role="switch" aria-checked="${on}" ${_onDutyBusy?'disabled':''} onclick="toggleOnDuty()"><span class="toggle${on?' on':''}"><span class="toggle-knob"></span></span><span>${_onDutyBusy?'Guardando…':on?`De guardia · quedan ${time}`:'De guardia'}</span></button>
+    ${on&&left<3600000?'<button class="od-link" onclick="startOnDuty()">Renovar</button>':''}${data?'<button class="od-link" onclick="openOnDutyForm()">Opciones</button>':''}`;
+}
+setInterval(()=>{if(document.getElementById('s-home').classList.contains('active'))renderOnDuty();},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadOnDuty();});
+
+function openOnDutyForm(){
+  const {data}=getOnDuty();const s=getSettings();const meta=getSession()?.user?.user_metadata||{};
+  const set=(id,x)=>{document.getElementById(id).value=x||'';};
+  const country=data?.country||matchName(Object.keys(GEO),s.clinicCountry||meta.country);
+  document.getElementById('od-country').innerHTML='<option value="">— Elegí —</option>'+Object.keys(GEO).map(c=>`<option>${escHtml(c)}</option>`).join('');
+  set('od-country',country);
+  onDutyCountryChange(data?.state||s.clinicState||meta.state);
+  set('od-name',data?.name||s.clinic);set('od-city',data?.city||s.clinicCity||meta.city);
+  set('od-address',data?.address||s.clinicAddr);
+  set('od-phone',data?'+'+data.phone:s.clinicPhone);
+  document.getElementById('od-whatsapp').checked=data?data.whatsapp:false;
+  document.getElementById('od-save').textContent=!data?'Confirmar y activar':'Guardar';
+  document.getElementById('od-error').textContent='';
+  document.getElementById('od-live').style.display=onDutyLeft()?'':'none';
+  onDutyPhonePreview();openModal('m-on-duty');
+}
+function onDutyCountryChange(state){
+  const c=document.getElementById('od-country').value;const states=geoStates(c);
+  const wrap=document.getElementById('od-state-wrap');
+  const cur=typeof state==='string'?state:'';
+  if(c&&!states.length)wrap.innerHTML=`<input class="fi" id="od-state" maxlength="80" value="${escHtml(cur)}">`;
+  else{
+    wrap.innerHTML=`<select class="fi fi-select" id="od-state"><option value="">${c?'— Elegí —':'Elegí el país'}</option>${states.map(x=>`<option>${escHtml(x)}</option>`).join('')}</select>`;
+    const alias={caba:'Ciudad Autónoma de Buenos Aires','capital federal':'Ciudad Autónoma de Buenos Aires',cdmx:'Ciudad de México'};
+    document.getElementById('od-state').value=matchName(states,alias[plain(cur)]||cur);
+  }
+  onDutyPhonePreview();
+}
+function onDutyPhonePreview(){
+  const c=document.getElementById('od-country').value,raw=v('od-phone'),el=document.getElementById('od-phone-preview');
+  const p=intlPhone(raw,c,document.getElementById('od-whatsapp').checked);
+  el.textContent=p?'Se va a publicar: +'+p:!c&&raw?'Elegí el país para completar el código':raw?'Falta completar el número, con código de área':'Escribilo con código de área. El código de país se agrega solo.';
+}
+async function saveOnDutyForm(){
+  const err=document.getElementById('od-error');const fail=(id,msg)=>{err.textContent=msg;document.getElementById(id).focus();};
+  const country=v('od-country'),state=tidyPlace(v('od-state')),whatsapp=document.getElementById('od-whatsapp').checked;
+  const d={name:v('od-name'),country,state,city:tidyPlace(v('od-city')),address:v('od-address'),whatsapp,phone:intlPhone(v('od-phone'),country,whatsapp)};
+  if(d.name.length<2)return fail('od-name','Poné el nombre de la clínica o el tuyo.');
+  if(!country)return fail('od-country','Elegí el país.');
+  if(state.length<2)return fail('od-state','Elegí la provincia o estado.');
+  if(d.city.length<2)return fail('od-city','Poné la ciudad.');
+  if(d.address.length<3)return fail('od-address','Poné la dirección.');
+  if(!d.phone)return fail('od-phone','Revisá el teléfono: tiene que incluir el código de área.');
+  err.textContent='';
+  const prev=getOnDuty().data;
+  const btn=document.getElementById('od-save');btn.disabled=true;
+  // La primera vez confirma y activa; al editar no cambia el tiempo que queda
+  const ok=await saveOnDuty({...d,until:prev?prev.until:ON_DUTY_MAX});
+  btn.disabled=false;
+  if(!ok){err.textContent='No se pudo guardar. Revisá la conexión y probá de nuevo.';return;}
+  closeModal('m-on-duty');showToast(prev?'Datos de guardia guardados ✓':'Estás de guardia por 4 horas ✓');
 }
 
 // ══════════════════════════════════════════════════
@@ -6187,6 +6399,7 @@ const _s0=getSettings();
 const _tog0=document.getElementById('theme-toggle');
 if(_tog0)_tog0.classList.toggle('on',_s0.darkMode!==false);
 // Sync from Supabase then render
+renderOnDuty();loadOnDuty();
 syncFromSupabase().then(()=>{
   setTimeout(renderRightPanel,50);
   if(!getSettings().clinic)setTimeout(()=>showMainMenu(),800);
