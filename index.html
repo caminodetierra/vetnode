@@ -25,8 +25,8 @@
 <link rel="icon" type="image/jpeg" href="/favicon.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <style>
 /* Mismos colores, bordes y letra que app.html */
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -58,7 +58,10 @@ nav{
 .nav-brand{font-size:20px;font-weight:900;letter-spacing:-0.5px;}
 .v{color:#f07030;}
 .n{color:#7aaccf;}
-.nav-actions{display:flex;gap:8px;}
+.nav-actions{display:flex;gap:8px;margin-left:auto;}
+.duty-link{padding:14px 24px 0;}
+.nav-duty{display:inline-block;padding:13px 24px;border-radius:var(--radius);border:1px solid rgba(240,112,48,.5);background:rgba(240,112,48,.13);color:#f07030;font-size:16px;font-weight:700;text-decoration:none;}
+.nav-duty:hover{border-color:#f07030;}
 
 /* ── BOTONES ── */
 .btn-outline,.btn-solid,.cta-primary,.cta-secondary,.auth-btn{
@@ -73,37 +76,16 @@ nav{
 
 /* ── HERO ── */
 .hero{
-  max-width:1100px;margin:0 auto;padding:72px 24px 64px;
+  max-width:1100px;margin:0 auto;padding:48px 24px 64px;
   display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;
 }
 .hero h1{font-size:clamp(32px,4.6vw,52px);font-weight:900;line-height:1.12;letter-spacing:-1px;text-wrap:balance;}
 .hero-desc{font-size:18px;color:var(--text2);margin:18px 0 28px;max-width:34em;}
 .hero-cta{display:flex;gap:12px;flex-wrap:wrap;}
 .hero-free{margin-top:14px;font-size:14px;color:var(--text3);}
-.hero-duty{display:inline-block;margin-top:26px;padding:11px 14px;border-radius:var(--radius);border:1px solid rgba(82,201,122,.35);background:rgba(82,201,122,.1);color:var(--green);font-size:15px;font-weight:700;text-decoration:none;}
-.hero-duty:hover{border-color:var(--green);}
-
-/* Réplica del inicio de la app */
-.pv{background:var(--bg);border:1px solid var(--border2);border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4);width:100%;max-width:380px;justify-self:end;line-height:1.35;}
-.pv small{display:block;font-size:12px;color:var(--text3);}
-.pv-head{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 16px 12px;}
-.pv-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
-.pv-name{font-family:'Playfair Display',serif;font-size:20px;}
-.pv-menu{width:34px;height:34px;flex-shrink:0;border-radius:var(--radius);background:var(--blue-dim);border:1px solid var(--blue-border);display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;}
-.pv-menu i{width:14px;height:2px;border-radius:2px;background:var(--blue);}
-.pv-duty{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:700;color:var(--green);}
-.pv-sw{width:40px;height:23px;border-radius:99px;border:1.5px solid var(--green);background:rgba(82,201,122,.3);position:relative;}
-.pv-sw::after{content:'';position:absolute;top:1px;right:1px;width:17px;height:17px;border-radius:50%;background:var(--green);}
-.pv-body{padding:16px;}
-.pv-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px;font-weight:700;text-align:center;}
-.pv-btns span{padding:12px 6px;border-radius:var(--radius);border:1px solid transparent;}
-.pv-quick{background:linear-gradient(135deg,#2f74cc,var(--blue2));color:#fff;}
-.pv-btns .pv-new{background:var(--surface2);border-color:var(--border2);color:var(--text2);}
-.pv-search{margin:12px 0;padding:10px 14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);color:var(--text3);font-size:14px;}
-.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.pv-tile{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;}
-.pv-tile .ico{width:23px;height:23px;margin-bottom:9px;}
-.pv-tile b{font-size:15px;}
+.hero-news{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:26px;}
+.hero-news h2{font-size:23px;font-weight:800;line-height:1.25;text-wrap:balance;}
+.hero-news p{font-size:16px;color:var(--text2);margin-top:12px;}
 
 /* ── SECCIONES ── */
 .section{max-width:1100px;margin:0 auto;padding:56px 24px;}
@@ -208,11 +190,12 @@ footer a:hover{text-decoration:underline;}
 .auth-error.show,.auth-success.show{display:block;}
 
 @media(max-width:860px){
-  .hero{grid-template-columns:minmax(0,1fr);gap:40px;padding:40px 18px 48px;}
-  .pv{justify-self:center;}
+  .hero{grid-template-columns:minmax(0,1fr);gap:40px;padding:30px 18px 48px;}
 }
 @media(max-width:600px){
   nav{padding:0 14px;}
+  .duty-link{padding:14px 18px 0;}
+  .nav-logo img{display:none;}
   .hero-cta{gap:10px;}
   .hero-cta>*{flex:1;padding:13px 8px;font-size:15px;white-space:nowrap;}
   .btn-outline,.btn-solid{padding:8px 11px;}
@@ -224,7 +207,6 @@ footer a:hover{text-decoration:underline;}
   .duty-filters,.videos-grid,.auth-row{grid-template-columns:1fr;}
   .auth-card{padding:24px 18px;}
 }
-@media(max-width:380px){.nav-logo img{display:none;}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}.carousel-track{transition:none;}}
 </style>
 </head>
@@ -241,6 +223,7 @@ footer a:hover{text-decoration:underline;}
     <button class="btn-solid" onclick="openRegister()">Registrarse</button>
   </div>
 </nav>
+<div class="duty-link"><a class="nav-duty" href="#guardia">Veterinarias de guardia</a></div>
 
 <!-- HERO -->
 <section class="hero">
@@ -252,19 +235,11 @@ footer a:hover{text-decoration:underline;}
       <a class="cta-secondary" href="#features">Ver características</a>
     </div>
     <p class="hero-free">Sin tarjeta de crédito y sin límite de pacientes.</p>
-    <a class="hero-duty" href="#guardia">¿Buscás una veterinaria de guardia? Mirá cuáles hay ahora</a>
   </div>
-  <!-- Réplica del inicio de la app -->
-  <div class="pv" aria-hidden="true">
-    <div class="pv-head">
-      <div class="pv-top"><div><div class="pv-name">Veterinaria San Marcos</div><small>Dra. Pérez</small></div><div class="pv-menu"><i></i><i></i><i></i></div></div>
-      <div class="pv-duty"><span class="pv-sw"></span>De guardia · quedan 3 h 20 min</div>
-    </div>
-    <div class="pv-body">
-      <div class="pv-btns"><span class="pv-quick">Carga rápida</span><span class="pv-new">+ Agregar tutor</span></div>
-      <div class="pv-search">Buscar tutor o mascota...</div>
-      <div class="pv-grid"><div class="pv-tile"><svg class="ico fill" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="5.5" cy="5.8" rx="1.9" ry="2.6"/><ellipse cx="9.8" cy="3.8" rx="1.7" ry="2.3"/><ellipse cx="14.2" cy="4.1" rx="1.7" ry="2.3"/><ellipse cx="18.3" cy="6.3" rx="1.7" ry="2.3"/><path d="M12 10c-4.2 0-6.5 2.3-6 5.8.3 1.9 1.7 4.2 3.8 5.1.9.4 1.8.6 2.2.6s1.3-.2 2.2-.6c2.1-.9 3.5-3.2 3.8-5.1.5-3.5-1.8-5.8-6-5.8z"/></svg><b>Pacientes</b><small>Historias clínicas</small></div><div class="pv-tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><b>Recordatorios</b><small>Vacunas y seguimiento</small></div><div class="pv-tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><b>Calendario</b><small>Turnos del día</small></div><div class="pv-tile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><b>Estadísticas</b><small>Análisis clínico</small></div></div>
-    </div>
+  <div class="hero-news">
+    <h2>Avisale a la comunidad que estás de guardia</h2>
+    <p>Incorporamos un botón en la app para que te encuentren cuando más te necesitan. Lo activás con un toque y tu veterinaria aparece en esta página, con teléfono y dirección, para quien busque atención en tu ciudad.</p>
+    <p>Se apaga solo a las 4 horas, por si te olvidás. Si seguís de guardia, lo renovás.</p>
   </div>
 </section>
 
